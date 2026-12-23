@@ -1,166 +1,166 @@
 # Gravity Breaker
 
-[Main di browser](https://dyooooou.github.io/Gravity-Breaker/) · [C / Raylib](https://dyooooou.github.io/Gravity-Breaker/play.html?engine=c) · [Python / Pygame](https://dyooooou.github.io/Gravity-Breaker/play.html?engine=py)
+[Play in your browser](https://dyooooou.github.io/Gravity-Breaker/) · [C / Raylib](https://dyooooou.github.io/Gravity-Breaker/play.html?engine=c) · [Python / Pygame](https://dyooooou.github.io/Gravity-Breaker/play.html?engine=py)
 
-Game aksi roguelike 2D dalam dua bahasa pemrograman. Bawa satu pesawat menembus tiga sektor, tarik musuh ke dalam medan gravitasi, lalu lepaskan ledakan sebelum terkepung.
+Gravity Breaker is a 2D arena roguelike. Pilot a ship through three sectors, pull enemies into a gravity well, and detonate it before they surround you.
 
-**Mulai bermain** — Pilih **Play C** atau **Play Python**. Gunakan keyboard dan mouse. Versi Python memuat Pyodide dan pygame-ce dari jsDelivr saat dibuka. Pemutaran pertama memerlukan koneksi internet. Tekan Enter dua kali untuk mencoba Vega dan Pulse. Tekan F agar pesawat membidik otomatis, lalu fokus menghindar dan mengatur medan. Saat musuh mengelompok, tahan tombol kanan di depan mereka. Pusat medan akan tetap di lokasi itu meskipun kursor bergerak.
+**Your first run** — Choose **Play C** or **Play Python** and press Enter twice to launch with Vega and the Pulse cannon. Press F to fire automatically while you dodge. When enemies group up, hold the right mouse button just ahead of them. The well stays where you placed it, so you can aim elsewhere. Release to detonate.
 
-Gunakan **Versions** untuk kembali ke pemilihan versi. Keduanya berbagi progres permanen di penyimpanan lokal browser yang sama. Beralih versi akan mengakhiri misi aktif. Untuk layar penuh, gunakan tombol **Full screen**. F11 juga tersedia jika browser meneruskan tombol itu ke game.
+Both versions share permanent unlocks in the same browser. Selecting **Versions** ends the current run. The Python build loads Pyodide and pygame-ce from jsDelivr and requires an internet connection on first launch.
 
-![Arena dengan medan gravitasi aktif](arena.png)
+![A charged gravity well bending bullets in Aruna Orbit](arena.png)
 
-| Kontrol | Fungsi |
+| Control | Action |
 |---|---|
-| WASD, Spasi | Bergerak dan melesat. Jika diam, dash mengikuti arah bidik. |
-| Klik kiri, F | Tembak ke kursor, aktifkan atau matikan tembak otomatis ke lawan terdekat. Bidikan manual diutamakan. |
-| Tahan lalu lepas klik kanan | Tarik musuh kecil dan belokkan lintasan peluru kedua pihak. Medan meledak otomatis saat penuh. |
-| 1, 2, 3 atau klik | Pilih pilot atau kartu. Panah kiri dan kanan mengganti senjata. |
-| R saat memilih buff | Acak ulang dengan 35 kredit. Biaya bertambah 25 setiap kali mengacak tawaran yang sama. |
-| C, lalu A atau D | Buka Codex, telusuri buff, lalu lihat resep evolusi di halaman terakhir. |
-| N | Buka Lab untuk membandingkan metode numerik. Simulasi dijeda. |
-| Esc, P | Esc untuk jeda, kembali, atau keluar dari menu utama. P membuka jeda saat bertempur. |
-| M, F11 | Suara dan layar penuh. |
+| WASD, Space | Move and dash. If stationary, dash toward the cursor or your current target. |
+| Left mouse button, F | Fire toward the cursor or toggle auto-fire at the nearest enemy. Manual aim takes priority. |
+| Hold and release the right mouse button | Pull in smaller enemies and bend bullets from both sides. The well detonates automatically at full charge. |
+| 1, 2, 3 or mouse click | Select a pilot or card. Use the left and right arrows to change weapons. |
+| R during buff selection | Reroll the cards for 35 credits. Each additional reroll of that offer costs 25 more. |
+| C, then A or D | Open the Codex and browse buffs. The last page shows evolution recipes. |
+| N | Pause the simulation and open or close the Lab. |
+| Esc, P | Press Esc to pause, go back, or exit from the main menu. P also pauses combat. |
+| M, F11 | Toggle sound or fullscreen. Use **Full screen** on the website if your browser intercepts F11. |
 
-## 1. Sistem buff
+## 1. Buff selection
 
-Musuh yang kalah memberi EXP dan kredit secara otomatis. Tiap kenaikan level menawarkan tiga kartu berbeda. Pilih satu. Beberapa kartu bisa ditumpuk hingga batasnya, termasuk Kinetic Force yang dapat diambil enam kali untuk tambahan 90% daya peluru. Kartu yang mendekatkan pemain ke evolusi diberi bobot lebih besar.
+Defeated enemies award EXP and credits automatically. Each level offers three cards. Choose one. Some buffs stack, so taking Kinetic Force six times adds 90% bullet damage. Cards that bring you closer to an evolution get more weight.
 
-| Kelangkaan | Warna | Bobot dasar per kartu | Contoh |
+| Rarity | Color | Base weight per card | Example |
 |---|---|---:|---|
-| Common | Putih | 13 | Kinetic Force |
-| Uncommon | Hijau | 10 | Temporal Boost |
-| Rare | Biru | 7 | Binary Star |
-| Epic | Ungu | 4 | Event Horizon |
-| Legendary | Emas | 2 | Supernova |
-| Cursed | Merah | 4 | Unstable Core |
+| Common | White | 13 | Kinetic Force |
+| Uncommon | Green | 10 | Temporal Boost |
+| Rare | Blue | 7 | Binary Star |
+| Epic | Purple | 4 | Event Horizon |
+| Legendary | Gold | 2 | Supernova |
+| Cursed | Red | 4 | Unstable Core |
 
-Bobot bersifat relatif. Peluang berubah saat kartu terkunci, mencapai batas tumpukan atau berpeluang melengkapi evolusi. Med Kit hanya ditawarkan jika HP yang hilang lebih dari 10.
+Weights are relative. The game excludes locked cards and buffs at their stack limit. Med Kit appears only if you are missing more than 10 HP.
 
-## 2. Kategori dan isi 40 buff
+## 2. All 40 buffs
 
-Serangan mengubah tembakan atau hadiah dari musuh. Pertahanan menjaga HP dan perisai. Mobilitas mengubah gerakan dan dash. Gravitasi mengatur medan dan satelit. Numerik mencakup perhitungan simulasi dan bonus belajar. Kutukan memberi kemampuan kuat dengan konsekuensi yang berlaku hingga akhir misi.
+Offense affects weapons and rewards. Defense protects HP and shields. Mobility changes movement and dashes. Gravity affects wells and satellites. Numerics covers simulation upgrades and bonus EXP. Curses trade power for a penalty that lasts until the run ends.
 
-| Buff | Kategori | Kelangkaan | Batas | Efek per pilihan |
+| Buff | Category | Rarity | Stack limit | Effect per pick |
 |---|---|---|---:|---|
-| Kinetic Force | Serangan | Common | 6 | +15% damage peluru |
-| Temporal Boost | Mobilitas | Uncommon | 4 | Jeda medan dan dash -15% |
-| Binary Star | Gravitasi | Rare | 1 | Buat dua pusat gravitasi |
-| Event Horizon | Gravitasi | Epic | 1 | Serap peluru lawan jadi amunisi |
-| Supernova | Gravitasi | Legendary | 1 | Ledakan kedua saat medan pecah |
-| Unstable Core | Kutukan | Cursed | 1 | Damage x2, HP maks -40% |
-| Extra Dash | Mobilitas | Uncommon | 2 | +1 cadangan dash |
-| Electrical Trail | Mobilitas | Rare | 3 | Dash menyetrum jalur yang dilewati |
-| Orbital Bullets | Gravitasi | Rare | 3 | +3 peluru yang mengorbit |
-| Multishot | Serangan | Rare | 3 | +1 peluru per tembakan |
-| Precision Core | Numerik | Uncommon | 1 | Aktifkan RK4 dan +1 tembus |
-| Critical Overload | Serangan | Uncommon | 5 | +15% peluang kritis |
-| Blood Pact | Kutukan | Cursed | 1 | +60% damage, tiap kill -0.5 HP |
-| Piercing Rounds | Serangan | Common | 4 | Peluru menembus +1 target |
-| Rapid Cycle | Serangan | Common | 5 | Laju tembak +18% |
-| Seeker | Serangan | Epic | 1 | Peluru membelok ke target |
-| Shrapnel | Serangan | Epic | 1 | Musuh mati melepas 4 serpihan |
-| Execution | Serangan | Rare | 1 | Damage x2 saat HP lawan <30% |
-| Titan Plating | Pertahanan | Common | 6 | HP maks dan HP saat ini +25 |
-| Repair Drone | Pertahanan | Uncommon | 4 | Pulihkan 0.6 HP per detik |
-| Aegis | Pertahanan | Rare | 4 | Perisai regeneratif +20 |
-| Vampire | Pertahanan | Epic | 2 | Pulihkan 0.8 HP per kill |
-| Med Kit | Pertahanan | Common | 99 | Pulihkan 45 HP sekarang |
-| Ion Engine | Mobilitas | Common | 5 | Kecepatan gerak +12% |
-| Blink Drive | Mobilitas | Uncommon | 3 | Jarak dash +25% |
-| Phase Shift | Mobilitas | Rare | 3 | Kebal +0.35 s setelah dash |
-| Dense Matter | Gravitasi | Common | 4 | Kekuatan tarikan +30% |
-| Wide Lens | Gravitasi | Uncommon | 4 | Radius medan +25 px |
-| Polarity | Gravitasi | Rare | 1 | Pantulkan peluru saat meledak |
-| Flux Cell | Gravitasi | Common | 5 | Damage ledakan +40% |
-| Adaptive Clock | Numerik | Rare | 1 | Setengah langkah di dalam medan |
-| Integral Reactor | Numerik | Rare | 1 | Simpson aktif, +2 damage per J |
-| Fine Mesh | Numerik | Uncommon | 3 | Interval energi x2, radius +15 px |
-| Fast Charge | Gravitasi | Uncommon | 3 | Pengisian medan +25% |
-| Salvager | Serangan | Uncommon | 1 | Kredit dari kill x2 |
-| Scholar | Numerik | Uncommon | 3 | EXP +25% |
-| Cryo Shot | Serangan | Rare | 1 | Tembakan memperlambat lawan |
-| Chain Arc | Serangan | Epic | 1 | Kritis menyambar target lain |
-| Redline | Kutukan | Cursed | 1 | Laju tembak x2, gerak -25% |
-| Void Crown | Kutukan | Cursed | 1 | Radius +90 px, damage diterima x2 |
+| Kinetic Force | Offense | Common | 6 | +15% bullet damage |
+| Temporal Boost | Mobility | Uncommon | 4 | -15% well and dash cooldowns |
+| Binary Star | Gravity | Rare | 1 | Create two gravity wells |
+| Event Horizon | Gravity | Epic | 1 | Turn enemy bullets into ammo |
+| Supernova | Gravity | Legendary | 1 | Add a second blast to each well |
+| Unstable Core | Curse | Cursed | 1 | Double damage, -40% max HP |
+| Extra Dash | Mobility | Uncommon | 2 | +1 dash charge |
+| Electrical Trail | Mobility | Rare | 3 | Shock enemies along your dash |
+| Orbital Bullets | Gravity | Rare | 3 | +3 orbiting bullets |
+| Multishot | Offense | Rare | 3 | +1 bullet per shot |
+| Precision Core | Numerics | Uncommon | 1 | Enable RK4 and pierce 1 more target |
+| Critical Overload | Offense | Uncommon | 5 | +15% critical hit chance |
+| Blood Pact | Curse | Cursed | 1 | +60% damage, lose 0.5 HP per kill |
+| Piercing Rounds | Offense | Common | 4 | Pierce 1 more target |
+| Rapid Cycle | Offense | Common | 5 | +18% fire rate |
+| Seeker | Offense | Epic | 1 | Bullets home in on enemies |
+| Shrapnel | Offense | Epic | 1 | Enemies fire 4 shards on death |
+| Execution | Offense | Rare | 1 | Double damage below 30% enemy HP |
+| Titan Plating | Defense | Common | 6 | +25 current and max HP |
+| Repair Drone | Defense | Uncommon | 4 | Restore 0.6 HP per second |
+| Aegis | Defense | Rare | 4 | +20 regenerating shield points |
+| Vampire | Defense | Epic | 2 | Restore 0.8 HP per kill |
+| Med Kit | Defense | Common | 99 | Restore 45 HP now |
+| Ion Engine | Mobility | Common | 5 | +12% movement speed |
+| Blink Drive | Mobility | Uncommon | 3 | +25% dash distance |
+| Phase Shift | Mobility | Rare | 3 | +0.35 s of immunity after dashing |
+| Dense Matter | Gravity | Common | 4 | +30% pull strength |
+| Wide Lens | Gravity | Uncommon | 4 | +25 px well radius |
+| Polarity | Gravity | Rare | 1 | Reflect bullets when wells burst |
+| Flux Cell | Gravity | Common | 5 | +40% blast damage |
+| Adaptive Clock | Numerics | Rare | 1 | Halve the time step inside wells |
+| Integral Reactor | Numerics | Rare | 1 | Enable Simpson, +2 damage per J |
+| Fine Mesh | Numerics | Uncommon | 3 | Double intervals, +15 px radius |
+| Fast Charge | Gravity | Uncommon | 3 | +25% well charge speed |
+| Salvager | Offense | Uncommon | 1 | Double credits per kill |
+| Scholar | Numerics | Uncommon | 3 | +25% EXP |
+| Cryo Shot | Offense | Rare | 1 | Shots slow enemies |
+| Chain Arc | Offense | Epic | 1 | Critical hits strike another enemy |
+| Redline | Curse | Cursed | 1 | Double fire rate, -25% speed |
+| Void Crown | Curse | Cursed | 1 | +90 px radius, take double damage |
 
-## 3. Dua topik komputasi numerik
+## 3. Numerical methods
 
-Modul 5 dan 7 diterapkan di kedua versi. Fungsi di `c/numeric.h` dan `py/numeric.py` dipakai dalam permainan, layar Lab, dan uji unit. Tekan N untuk masuk atau keluar. Konfigurasi awal memakai Simpson 1/3 dengan empat interval dan RK4 dengan langkah 1/60 s.
+Both versions use the same models for gameplay, Lab comparisons, and tests. See [the C implementation](c/numeric.h) or [the Python implementation](py/numeric.py). Press **N** to open the Lab. The defaults are Simpson’s 1/3 rule with four intervals and RK4 with a 1/60 s time step.
 
-![Laboratorium komputasi numerik](lab.png)
+![Lab showing energy, trajectory error and solver timing](lab.png)
 
-### Modul 5 — energi dan kerusakan ledakan
+### Module 5 — Gravity well energy and blast damage
 
-Untuk waktu pengisian T dari 0 sampai 2 detik, daya P(t) = 8 + 6t² watt. Fungsi `energy` mengintegrasikan sampel dengan lebar h = T/n. Trapesium memakai bobot ujung 1, interior 2 dan faktor h/2. Simpson 1/3 memakai bobot ujung 1, interior bergantian 4 dan 2, serta faktor h/3. Hasilnya E joule. Setiap inti memberi kerusakan dasar 3E poin kepada tiap musuh dalam jangkauan.
+During a charge of duration T from 0 to 2 seconds, power is P(t) = 8 + 6t² watts. The `energy` function integrates samples spaced h = T/n apart. The trapezoidal rule weights the endpoints by 1 and the interior samples by 2, then multiplies the sum by h/2. Simpson’s 1/3 rule weights the endpoints by 1 and alternates interior weights of 4 and 2, then multiplies by h/3. The result is E joules. Each core deals 3E base damage to each enemy in range.
 
-**Demo.** Tanpa buff, tekan T di Lab untuk memilih trapesium. Gunakan I untuk memilih n = 2. Keluar dari Lab, tahan klik kanan selama 2 detik, lalu buka Lab untuk melihat ledakan terakhir. Ulangi dengan n = 4 tanpa mengubah metode. Uji Simpson pada n yang sama. Acuan eksak E = 8T + 2T³.
+**Try it** — Before taking any buffs, press T in the Lab to select Trapezoid. Press I to set n = 2. Return to combat, hold the right mouse button for two seconds, then reopen the Lab to inspect the last blast. Repeat with n = 4, keeping the method fixed. Try Simpson at both settings. The exact integral is E = 8T + 2T³.
 
-| Metode | n | E pada T = 2 s | Galat mutlak | Kerusakan dasar |
+| Method | n | Energy at T = 2 s | Absolute error | Base damage |
 |---|---:|---:|---:|---:|
-| Trapesium | 2 | 34 J | 2 J | 102 |
-| Trapesium | 4 | 32,5 J | 0,5 J | 97,5 |
-| Simpson 1/3 | 2 atau 4 | 32 J | 0 J | 96 |
+| Trapezoidal | 2 | 34 J | 2 J | 102 |
+| Trapezoidal | 4 | 32.5 J | 0.5 J | 97.5 |
+| Simpson’s 1/3 | 2 or 4 | 32 J | 0 J | 96 |
 
-Trapesium melebihkan luas karena kurva daya cembung. Simpson tepat untuk fungsi kuadrat ini. Integral Reactor mengunci Simpson dan mengubah pengali menjadi 5E. Fine Mesh menggandakan n setiap tumpukan. Fast Charge mempercepat jam pengisian virtual. Nilai di Lab untuk ledakan terakhir adalah kerusakan per inti sebelum ledakan tambahan.
+The trapezoidal rule overestimates energy because the power curve is convex. Simpson’s rule is exact for this quadratic. Integral Reactor locks in Simpson and increases damage to 5E. Each Fine Mesh stack doubles n. Fast Charge speeds up the charge clock. The Lab reports damage per core before additional blasts.
 
-### Modul 7 — posisi dan kecepatan peluru
+### Module 7 — Bullet position and velocity
 
-Di dalam satu medan, keadaan y = (r, v) memiliki turunan f(y) = (v, k(c − r)). Posisi r dan pusat c dalam piksel, kecepatan v dalam piksel/s, dan k = 16 s⁻² tanpa penguat. Di luar medan percepatan nol. Ini model tarikan linier untuk game. Medan ganda menjumlahkan percepatan. Fungsi `integrate` memperbarui posisi dan kecepatan sebelum pemeriksaan tabrakan.
+Inside a single well, the state y = (r, v) has derivative f(y) = (v, k(c − r)). Position r and center c are in pixels, velocity v is in pixels per second, and the default pull coefficient is k = 16 s⁻². Outside the well, acceleration is zero. Overlapping wells add their accelerations. The game updates position and velocity before testing for collisions.
 
-- Euler eksplisit memakai satu kemiringan awal. RK4 menggabungkan empat kemiringan dengan bobot 1, 2, 2, 1 lalu membagi dengan 6.
-- Tekan R di Lab untuk mengganti metode, H untuk mengganti langkah. Precision Core mengunci RK4. Adaptive Clock membagi dua langkah saat peluru mengalami tarikan.
-- Bandingkan dua baris Euler dengan x awal 50 px, v awal nol, c = 0 dan t akhir 1 s. Acuan x(t) = 50 cos(4t). Galat turun dari sekitar 4,9053 px pada 60 langkah menjadi 2,3116 px pada 120 langkah.
-- Kolom `us/uji` adalah waktu rata-rata dalam mikrodetik untuk satu lintasan dari 256 pengulangan, diperbarui setiap detik. Nilainya bergantung pada komputer. Tabel memakai kasus acuan tetap agar perbandingan adil. Pengaturan di bawahnya berlaku untuk peluru dalam misi.
+- Explicit Euler uses the initial slope. RK4 averages four slopes with weights 1, 2, 2, 1 divided by 6.
+- In the Lab, press R to switch solvers and H to change the step. Precision Core locks in RK4. Adaptive Clock halves the step when a bullet experiences gravitational pull.
+- Compare the Euler rows for x₀ = 50 px, v₀ = 0, c = 0 and a final time of 1 s. With x(t) = 50 cos(4t) as the reference, the position error drops from about 4.9053 px at 60 steps to 2.3116 px at 120 steps.
+- The `us/run` column shows the mean time in microseconds for one trajectory over 256 runs. It updates every second and depends on your computer. The tables use fixed inputs without buffs. The buttons below them change combat settings.
 
-## 4. Sinergi dan evolusi
+## 4. Synergies and evolutions
 
-Ketiga komponen cukup dimiliki satu kali dalam misi yang sama. Evolusi aktif otomatis. Codex mewarnai komponen aktif dan menandai evolusi yang pernah ditemukan.
+Collect all three components during one run to activate an evolution automatically. In the Codex, cyan marks equipped components and gold marks evolutions you have discovered.
 
-| Evolusi | Tiga komponen | Efek |
+| Evolution | Three components | Effect |
 |---|---|---|
-| Singularity Collapse | Binary Star + Event Horizon + Supernova | Dua inti menyatu dan meledak x3 |
-| Lightning Phantom | Extra Dash + Temporal Boost + Electrical Trail | Dash meledak, kill mengisi dash |
-| Planetary System | Orbital Bullets + Multishot + Precision Core | 24 satelit menembak serentak |
-| Death Star | Unstable Core + Critical Overload + Blood Pact | HP rendah memperkuat ledakan peluru |
-| Ion Storm | Critical Overload + Chain Arc + Rapid Cycle | Semua tembakan memicu petir |
-| Iron Citadel | Titan Plating + Aegis + Repair Drone | Perisai pulih 12 poin per detik |
-| Time Lock | Dense Matter + Cryo Shot + Adaptive Clock | Medan membekukan gerak musuh |
-| Solar Flare | Integral Reactor + Flux Cell + Fast Charge | Ledakan memuntahkan 32 peluru |
+| Singularity Collapse | Binary Star + Event Horizon + Supernova | Two cores merge for a triple-damage blast |
+| Lightning Phantom | Extra Dash + Temporal Boost + Electrical Trail | Dash to explode. Kills refill all dashes. |
+| Planetary System | Orbital Bullets + Multishot + Precision Core | 24 satellites fire together |
+| Death Star | Unstable Core + Critical Overload + Blood Pact | Low HP boosts damage and makes shots explode |
+| Ion Storm | Critical Overload + Chain Arc + Rapid Cycle | Every shot chains lightning to another target |
+| Iron Citadel | Titan Plating + Aegis + Repair Drone | Regenerate 12 shield points per second |
+| Time Lock | Dense Matter + Cryo Shot + Adaptive Clock | Gravity wells freeze enemies in place |
+| Solar Flare | Integral Reactor + Flux Cell + Fast Charge | Each blast fires 32 bullets |
 
-Untuk mencoba build gravitasi, incar Binary Star, Event Horizon dan Supernova. Pasang dua inti di tengah rentetan peluru. Selama pengisian, inti mendekat dan menyerap peluru. Saat dilepas, keduanya meledak, memicu ledakan gabungan dan melontarkan amunisi yang terserap.
+For a gravity build, collect Binary Star, Event Horizon, and Supernova. Place the twin cores in a stream of enemy fire. They move together and absorb bullets as they charge. Release to trigger individual blasts, a combined explosion, and a burst of captured ammunition.
 
-## 5. Alur misi dan progres permanen
+## 5. Run progression and permanent unlocks
 
-Setiap sektor berisi empat gelombang berdurasi 75 detik per gelombang. Bertahan sampai batas waktu untuk membersihkan arena. Bos harus dikalahkan, tanpa batas waktu.
+Each sector has four 75-second waves. Survive until the timer expires to clear the arena. Boss fights have no time limit.
 
-1. Gelombang pertama memberi satu pilihan buff tambahan saat selesai.
-2. Gelombang kedua memunculkan Bastion elite pada detik ke-32. Setelah itu, beli satu kartu di bengkel atau lewati dengan Esc.
-3. Setelah gelombang ketiga, kapsul darurat menawarkan pemulihan 45 HP, penukaran 20 HP untuk pilihan buff, atau 50 kredit.
-4. Gelombang keempat diikuti bos. Mengalahkan bos pertama dan kedua memulihkan hingga 45 HP dan memberi pilihan buff saat memasuki sektor berikutnya. Mengalahkan bos ketiga memenangkan misi.
+1. Finish the first wave for an extra buff choice.
+2. An elite Bastion appears 32 seconds into wave two. After the wave, buy one card from the orbital shop or press Esc to skip it.
+3. After wave three, use the emergency pod to restore 45 HP, trade 20 HP for a buff choice, or take 50 credits.
+4. Defeat the guardian after wave four. Entering the next sector restores up to 45 HP and grants another buff choice. Defeat the third guardian to win.
 
-| Sektor | Bos dan pola serangan | Terbuka permanen |
+| Sector | Guardian and attack pattern | Permanent unlocks |
 |---|---|---|
-| Orbit Aruna | Argus menembakkan cincin dan tembakan terarah | Atlas, Lance, Chain Arc, Void Crown |
-| Sabuk Nadir | Helix memutar rentetan peluru dengan jeda pendek | Vortex, Redline, Seeker |
-| Inti Umbra | Eclipse memadukan rentetan rapat, bidikan langsung dan drone | Nyx, Nova |
+| Aruna Orbit | Argus fires rings and aimed shots | Atlas, Lance, Chain Arc, Void Crown |
+| Nadir Belt | Helix fires fast rotating volleys | Vortex, Redline, Seeker |
+| Umbra Core | Eclipse combines dense volleys, aimed fire, and drones | Nyx, Nova |
 
-HP habis mengakhiri misi. Level, kredit dan penguat direset pada awal misi baru. Pada versi desktop, `gravity.sav` di sebelah program menyimpan rekor sektor, total kill, riwayat buff dan evolusi. Akses pilot, senjata, dan kartu dihitung dari rekor sektor. Menutup aplikasi mengakhiri misi yang sedang berlangsung.
+Running out of HP or closing the game ends your run. Levels, credits, and buffs reset when a new run starts. Desktop builds store your best sector, total kills, discovered buffs, and evolutions in `gravity.sav` beside the program. Your best sector determines which pilots, weapons, and cards are available.
 
-## 6. Isi permainan dan pengujian
+## 6. Game content and testing
 
-- **3 pilot.** Vega memiliki 110 HP dan dua dash. Atlas memiliki 160 HP dan perisai 30 poin. Nyx memiliki 90 HP dan bonus laju tembak 35%.
-- **5 senjata.** Pulse untuk tembakan beruntun, Scatter untuk lima peluru menyebar, Lance untuk penetrasi, Vortex untuk peluru pencari, Nova untuk ledakan area.
-- **8 musuh biasa.** Drone mengejar, Gunner menjaga jarak, Ram menerjang, Bastion menyebar peluru, Weaver bergerak zigzag, Mine meledak saat dekat, Sniper menandai garis tembak, Wisp mengejar dengan cepat.
-- **3 bos, 40 kartu, 8 evolusi, 2 modul dan 4 metode utama.** Target durasi misi berhasil 15–20 menit waktu aktif. Jeda, pemilihan kartu dan waktu membaca tidak dihitung.
+- **3 pilots.** Vega has 110 HP and two dashes. Atlas has 160 HP and 30 shield points. Nyx has 90 HP and a 35% fire rate bonus.
+- **5 weapons.** Pulse fires continuously, Scatter fires five bullets per shot, Lance pierces targets, Vortex homes in, and Nova deals area damage.
+- **8 regular enemies.** Drone pursues, Gunner keeps its distance, Ram charges, Bastion fires in a ring, Weaver zigzags, Mine explodes at close range, Sniper marks its line of fire, and Wisp gives chase at high speed.
+- **3 bosses, 40 buffs, 8 evolutions, and 4 numerical methods across 2 modules.** A successful run targets 15–20 minutes of active play, excluding pauses and card selection.
 
-## Menjalankan proyek lokal
+## Run locally
 
-Jalankan perintah berikut dari folder utama repositori di PowerShell.
+Run the following PowerShell commands from the repository root.
 
-### Python dan Pygame
+### Python and Pygame
 
-Versi desktop diuji dengan Python 3.14 dan pygame-ce 2.5.8. Seluruh simulasi, filter input, antarmuka, dan audio berjalan di Python. Posisi dan kecepatan disimpan sebagai bilangan kompleks dengan sumbu x dan y pada bagian riil dan imajiner.
+The desktop build was tested with Python 3.14 and pygame-ce 2.5.8. Python handles simulation, input, graphics, and audio. Complex numbers represent positions and velocities, with x as the real part and y as the imaginary part.
 
 ```powershell
 python -m venv .venv
@@ -169,9 +169,9 @@ python -m venv .venv
 .\.venv\Scripts\python.exe py/main.py
 ```
 
-### C dan Raylib
+### C and Raylib
 
-Gunakan GCC dan Make dengan header serta pustaka Raylib 5.5 di jalur pencarian kompiler.
+Use GCC and Make with the Raylib 5.5 headers and libraries on the compiler search path.
 
 ```powershell
 make -C c
@@ -181,24 +181,24 @@ make -C c test
 
 ### Web
 
-Folder `docs/` berisi situs statis untuk GitHub Pages. Untuk menguji build yang sudah tersedia, jalankan perintah berikut lalu buka [situs lokal](http://127.0.0.1:8792/).
+The `docs/` folder contains the static GitHub Pages site. Start the server below and open [the local site](http://127.0.0.1:8792/).
 
 ```powershell
 python -m http.server 8792 --bind 127.0.0.1 --directory docs
 ```
 
-Setelah mengubah sumber Python, jalankan `.\web\build.ps1 -PythonOnly` untuk memperbarui arsip. Untuk kedua versi, jalankan `.\web\build.ps1 -RaylibRoot C:\raylib` dengan Raylib 5.5, `libraylib.web.a` dan Emscripten 3.1.71. Skrip menghasilkan WebAssembly untuk C dan mengemas kode serta aset Python. Browser menjalankan Python melalui Pyodide 0.29.3 dengan pygame-ce 2.5.6.dev2. Commit berkas sumber dan hasil build yang berubah di `docs/` untuk memperbarui situs.
+After changing Python sources, run `.\web\build.ps1 -PythonOnly` to refresh the archive. To rebuild both versions, run `.\web\build.ps1 -RaylibRoot C:\raylib` with Raylib 5.5, `libraylib.web.a`, and Emscripten 3.1.71. The script compiles C to WebAssembly and packages the Python code and assets. The browser runs Python through Pyodide 0.29.3 with pygame-ce 2.5.6.dev2. Publish the source and updated files in `docs/` together.
 
-### Verifikasi dan struktur
+### Verification and layout
 
-Uji numerik membandingkan hasil dengan hitungan manual serta solusi analitik. Uji permainan mencakup pengaturan peluru dan energi, pilihan kartu, evolusi, toko, kegagalan, serta tiga misi penuh dengan benih 143–145. Bot memakai Vega dan Pulse. C memakai presisi tunggal untuk gerak dan Python memakai presisi ganda. Urutan simulasi dan hasil misi dapat berbeda.
+The numerical tests compare the solvers against hand calculations and analytical results. Gameplay tests cover bullet and energy settings, card selection, evolutions, shops, defeat, and full campaigns with seeds 143–145. The bot uses Vega and Pulse. C uses single precision for motion and Python uses double precision, so runs can diverge.
 
-| Bagian | C | Python |
+| Component | C | Python |
 |---|---|---|
-| Loop, input, audio, penyimpanan | `c/main.c` | `py/main.py` |
-| Pertempuran dan progres | `c/game.h` | `py/game.py` |
-| Kartu dan resep | `c/content.h` | `py/content.py` |
-| Grafis dan layar permainan | `c/art.h`, `c/ui.h` | `py/art.py`, `py/ui.py` |
-| Uji | `c/test_numeric.c`, `c/test_game.c` | `py/test_game.py` |
+| Game loop, input, audio, saves | `c/main.c` | `py/main.py` |
+| Combat and progression | `c/game.h` | `py/game.py` |
+| Cards and recipes | `c/content.h` | `py/content.py` |
+| Graphics and menus | `c/art.h`, `c/ui.h` | `py/art.py`, `py/ui.py` |
+| Tests | `c/test_numeric.c`, `c/test_game.c` | `py/test_game.py` |
 
-Proyek menggunakan [Raylib 5.5](c/raylib-license.txt) karya Ramon Santamaria dan [Anonymous Pro](py/font-license.txt) karya Mark Simonson. Latar belakang Python dan situs dihasilkan dari fungsi `backdrop` di `c/art.h`.
+The project uses [Raylib 5.5](c/raylib-license.txt) by Ramon Santamaria and [Anonymous Pro](py/font-license.txt) by Mark Simonson. The Python and web backgrounds come from the `backdrop` function in `c/art.h`.

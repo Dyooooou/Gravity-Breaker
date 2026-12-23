@@ -119,7 +119,7 @@ static void frame(void){
     BeginTextureMode(canvas);
     ClearBackground(ink);
     if(before!=g.mode&&g.mode==PAUSE){world();hud();}
-    else if(before!=g.mode&&(g.mode==CODEX||g.mode==LAB))heading("ARSIP",g.mode==LAB?"Laboratorium":"Buff Codex");
+    else if(before!=g.mode&&(g.mode==CODEX||g.mode==LAB))heading("ARCHIVE",g.mode==LAB?"Laboratory":"Buff Codex");
     else render();
     EndTextureMode();
     if(before!=g.mode){

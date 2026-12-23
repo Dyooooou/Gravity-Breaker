@@ -80,24 +80,24 @@ class UI:
         self.label("ARUNA    /    ORBITAL DEFENSE", 132, 78, 19, CYAN)
         self.label("GRAVITY", 68, 144, 116, PALE, "display")
         self.label("BREAKER", 68, 241, 116, ORANGE, "display")
-        self.label("Kendalikan gravitasi. Hancurkan tiga penjaga.", 81, 373, 27, PALE, "bold")
-        self.label("ARENA ROGUELIKE    /    01 PEMAIN", 83, 416, 18, MUTED)
+        self.label("Bend gravity. Defeat the three guardians.", 81, 373, 27, PALE, "bold")
+        self.label("ARENA ROGUELIKE    /    1 PLAYER", 83, 416, 18, MUTED)
         for i, (p, scale) in enumerate(((765+508j, 2.45), (656+509j, .94), (735+595j, 1.13))):
             ship(self.s, p+7j*math.sin(self.now+i), unit(.86-.5j), scale, i, self.now)
-        if self.button(81, 486, 310, 64, "MULAI MISI     [ENTER]", CYAN, True) or pg.K_RETURN in self.keys:
+        if self.button(81, 486, 310, 64, "START RUN     [ENTER]", CYAN, True) or pg.K_RETURN in self.keys:
             self.g.mode = LOADOUT
         if self.button(81, 565, 148, 47, "Codex  [C]"):
             self.open_panel(CODEX)
         if self.button(243, 565, 148, 47, "Lab  [N]"):
             self.open_panel(LAB)
         p = self.g.profile
-        self.label(f"REKOR   {p.best}/3 SEKTOR     {p.kills} KILL", 81, 661, 17, MUTED)
-        self.label("M  AUDIO    F11  LAYAR PENUH    ESC  KELUAR", 744, 661, 17)
+        self.label(f"BEST   {p.best}/3 SECTORS     KILLS {p.kills}", 81, 661, 17, MUTED)
+        self.label("M  AUDIO    F11  FULLSCREEN    ESC  EXIT", 744, 661, 17)
         if pg.K_ESCAPE in self.keys:
             self.running = False
 
     def loadout(self):
-        self.heading("01    /    PERSIAPAN", "Pilih pilot dan senjata")
+        self.heading("01    /    LOADOUT", "Choose your pilot and weapon")
         best = self.g.profile.best
         for i in range(3):
             x = 65+i*388
@@ -109,8 +109,8 @@ class UI:
             self.label(f"0{i+1}", x+18, 170, 18, color)
             ship(self.s, complex(x+184, 214), unit(1-.23j), 1.74, i, self.now)
             self.label(c.PILOTS[i], x+185, 257, 32, color, "bold", True)
-            self.label(c.TRAITS[i] if ok else f"Kalahkan {c.LOCKS[i]} bos", x+185, 297, 17, center=True)
-        self.label("SENJATA    /    PANAH KIRI DAN KANAN", 65, 361, 18, MUTED)
+            self.label(c.TRAITS[i] if ok else f"Clear sector {c.LOCKS[i]}", x+185, 297, 17, center=True)
+        self.label("WEAPON    /    LEFT AND RIGHT ARROWS", 65, 361, 18, MUTED)
         self.gun = (self.gun+(pg.K_RIGHT in self.keys)-(pg.K_LEFT in self.keys)) % (best+2)
         for i in range(5):
             x = 65+i*232
@@ -118,27 +118,27 @@ class UI:
             if self.box((x, 396, 218, 90), CYAN if self.gun == i else LINE) and self.click and ok:
                 self.gun = i
             self.label(c.GUNS[i], x+109, 410, 28, PALE if ok else MUTED, "bold", True)
-            self.label(c.GUNINFO[i] if ok else f"Kalahkan {c.LOCKS[i+3]} bos", x+109, 447, 17, CYAN if ok else MUTED, center=True)
-        self.label("WASD   Bergerak       KLIK KIRI   Tembak       SPASI   Dash       F   Tembak otomatis", 65, 518)
-        self.label("Tahan klik kanan untuk menarik musuh. Lepas untuk meledak atau tunggu 2 detik.", 65, 550, 18, VIOLET)
-        if self.button(65, 610, 212, 56, "Kembali  [Esc]") or pg.K_ESCAPE in self.keys:
+            self.label(c.GUNINFO[i] if ok else f"Clear sector {c.LOCKS[i+3]}", x+109, 447, 17, CYAN if ok else MUTED, center=True)
+        self.label("WASD   Move       LEFT CLICK   Fire       SPACE   Dash       F   Auto-fire", 65, 518)
+        self.label("Hold the right mouse button to pull enemies in. Release to detonate or wait 2 seconds.", 65, 550, 18, VIOLET)
+        if self.button(65, 610, 212, 56, "Back  [Esc]") or pg.K_ESCAPE in self.keys:
             self.g.mode = HOME
-        if self.button(883, 610, 332, 56, "Luncurkan   [Enter]", CYAN, True) or pg.K_RETURN in self.keys:
+        if self.button(883, 610, 332, 56, "Launch   [Enter]", CYAN, True) or pg.K_RETURN in self.keys:
             self.g.start(self.hero, self.gun, random.randint(1, 2000000000))
 
     def choices(self):
         g = self.g
         shop, event = g.mode == SHOP, g.mode == EVENT
-        self.heading(f"SEKTOR 0{g.sector+1}     /     LV {g.level:02}     /     {g.coins} CR     /     {math.ceil(g.hp)} HP",
-                     "Bengkel orbit" if shop else "Kapsul darurat" if event else "Pilih satu penguat")
+        self.heading(f"SECTOR 0{g.sector+1}     /     LV {g.level:02}     /     {g.coins} CR     /     {math.ceil(g.hp)} HP",
+                     "Orbital shop" if shop else "Emergency pod" if event else "Choose one buff")
         for i, item in enumerate((c.REPAIR, c.PACT, c.COIN) if event else g.offer):
             x = 65+i*388
             name, desc, cat, tier, _ = c.BUFFS[item]
             color = RARITY[tier]
             enabled = g.coins >= price(item) if shop else not event or i != 1 or g.hp > 20
             if event:
-                name = ("Perbaikan", "Transfusi", "Salvage")[i]
-                desc = ("Pulihkan 45 HP", "Tukar 20 HP untuk pilihan buff", "Ambil 50 kredit")[i]
+                name = ("Repair", "Transfusion", "Salvage")[i]
+                desc = ("Restore 45 HP", "Trade 20 HP for a buff choice", "Take 50 credits")[i]
             over = pg.Rect(x, 174, 370, 365).collidepoint(xy(self.mouse))
             self.box((x, 174, 370, 365), color if over else LINE, "#202c40" if over else PANEL)
             pg.draw.rect(self.s, color, (x, 174, 370, 4))
@@ -147,7 +147,7 @@ class UI:
             self.badge(complex(x+185, 290), item, 50, color)
             self.label(name, x+185, 359, 30, PALE, "bold", True)
             self.label(desc, x+185, 403, 19, MUTED, "bold", True)
-            label = f"{price(item)} CR" if shop else "PILIH" if enabled else "HP KURANG"
+            label = f"{price(item)} CR" if shop else "SELECT" if enabled else "LOW HP"
             if not event:
                 self.label(f"{c.CATEGORIES[cat]}   /   Lv {g.stack[item]+1}", x+185, 446, 17, color, center=True)
                 if not shop and not g.stack[item]:
@@ -158,22 +158,22 @@ class UI:
             if self.delay <= 0 and enabled and ((self.click and over) or pg.K_1+i in self.keys):
                 g.choose(i)
                 return
-        self.label("Beli satu atau lewati." if shop else "Tekan 1, 2, 3 atau klik kartu.", 65, 591, 20, MUTED)
+        self.label("Buy one buff or skip the shop." if shop else "Click a card or press 1, 2 or 3.", 65, 591, 20, MUTED)
         if g.mode == CHOICE:
-            if self.button(890, 585, 320, 53, f"Acak ulang   {g.cost()} CR   [R]", GOLD if g.coins >= g.cost() else MUTED) or pg.K_r in self.keys:
+            if self.button(890, 585, 320, 53, f"Reroll   {g.cost()} CR   [R]", GOLD if g.coins >= g.cost() else MUTED) or pg.K_r in self.keys:
                 if self.delay <= 0:
                     g.reroll()
                     self.delay = .2
-        if shop and (self.button(970, 585, 240, 53, "Lewati   [Esc]") or pg.K_ESCAPE in self.keys):
+        if shop and (self.button(970, 585, 240, 53, "Skip   [Esc]") or pg.K_ESCAPE in self.keys):
             g.choose(-1)
         if not event:
-            self.label("C   Buka Codex untuk melihat kombinasi evolusi", 65, 635, 17, CYAN)
+            self.label("C   View evolution recipes in the Codex", 65, 635, 17, CYAN)
 
     def codex(self):
         g = self.g
-        self.heading("ARSIP    /    A & D UNTUK BERPINDAH", "Evolusi rahasia" if self.page == 4 else "Buff Codex")
+        self.heading("ARCHIVE    /    A & D TO TURN PAGES", "Secret evolutions" if self.page == 4 else "Buff Codex")
         for i in range(5):
-            name = "Evolusi" if i == 4 else f"{10*i+1}-{10*i+10}"
+            name = "Recipes" if i == 4 else f"{10*i+1}-{10*i+10}"
             if self.button(681+i*107, 65, 97, 39, name, CYAN if i == self.page else MUTED, i == self.page):
                 self.page = i
         if self.keys & {pg.K_d, pg.K_RIGHT} or self.wheel < 0:
@@ -190,10 +190,10 @@ class UI:
                 self.label(name, x+87, y+7, 24, color, "bold")
                 self.label(f"{c.TIERS[tier]}  /  {c.CATEGORIES[cat]}", x+87, y+34, 14, MUTED)
                 self.label(desc, x+87, y+54, 19, PALE, "bold")
-                status = "DIDAPAT" if g.profile.seen & (1 << item) else "--"
+                status = "FOUND" if g.profile.seen & (1 << item) else "--"
                 if self.back != HOME and g.stack[item]:
                     status = f"LV {g.stack[item]}"
-                self.label("TERKUNCI" if g.locked(item) else status, x+460, y+11, 16, RED if g.locked(item) else CYAN)
+                self.label("LOCKED" if g.locked(item) else status, x+460, y+11, 16, RED if g.locked(item) else CYAN)
         else:
             for i, (name, desc, *items) in enumerate(c.EVOS):
                 x, y = 65+580*(i//4), 148+113*(i%4)
@@ -203,9 +203,9 @@ class UI:
                 xx = x+17
                 for item in items:
                     xx += self.label(c.BUFFS[item][0], xx, y+71, 15, CYAN if self.back != HOME and g.stack[item] else VIOLET)+20
-        if self.button(65, 623, 210, 51, "Kembali  [Esc]") or self.keys & {pg.K_ESCAPE, pg.K_c}:
+        if self.button(65, 623, 210, 51, "Back  [Esc]") or self.keys & {pg.K_ESCAPE, pg.K_c}:
             g.mode = self.back
-        self.label("Biru muda = dimiliki saat ini    /    Emas pada judul evolusi = pernah aktif", 392, 640, 17, MUTED)
+        self.label("Cyan = equipped this run    /    Gold = evolution discovered", 392, 640, 17, MUTED)
 
     def lab(self):
         g, cfg = self.g, self.g.cfg
@@ -216,14 +216,14 @@ class UI:
                     trial(60*(1+i%2), i >= 2)
                 self.costs[i] = (perf_counter()-begin)*1e6/256
             self.last_measure = self.now
-        self.heading("KOMPUTASI NUMERIK    /    UJI ACUAN TANPA BUFF", "Laboratorium")
+        self.heading("NUMERICAL METHODS    /    REFERENCE TESTS WITHOUT BUFFS", "Laboratory")
         for j, color in enumerate((VIOLET, CYAN)):
             x = 65+j*585
             self.box((x, 155, 565, 380))
-            self.label("07   Lintasan peluru" if j else "05   Energi medan", x+22, 175, 31, color, "bold")
+            self.label("07   Bullet trajectory" if j else "05   Gravity well energy", x+22, 175, 31, color, "bold")
             self.label("x'' = -16x    x(0) = 50 px    v(0) = 0" if j else "P(t) = 8 + 6t^2 W     D = 3E", x+22, 218)
-            self.label("Acuan 1 s    50 cos(4) = -32.6822 px" if j else "Acuan 2 s    E = 8T + 2T^3 = 32 J", x+22, 248, 17, MUTED)
-            self.label("Metode    h (s)    x (px)     Galat     us/uji" if j else "Metode     n       E (J)      Damage", x+22, 293, 17, color)
+            self.label("At 1 s    50 cos(4) = -32.6822 px" if j else "At 2 s    E = 8T + 2T^3 = 32 J", x+22, 248, 17, MUTED)
+            self.label("Method    h (s)    x (px)     Error     us/run" if j else "Method     n       E (J)      Damage", x+22, 293, 17, color)
             for i in range(4):
                 high, n = i >= 2, (2, 4)[i%2]
                 if j:
@@ -231,9 +231,9 @@ class UI:
                     row = f"{'RK4' if high else 'Euler':8}  1/{30*n:<5}  {v:9.5f}   {abs(v-50*math.cos(4)):.6f}  {self.costs[i]:6.2f}"
                 else:
                     v = energy(2, n, high)
-                    row = f"{'Simpson' if high else 'Trapesium':10} {n}       {v:5.2f}      {3*v:5.2f}"
+                    row = f"{'Simpson' if high else 'Trapezoid':10} {n}       {v:5.2f}      {3*v:5.2f}"
                 self.label(row, x+22, 327+31*i, 17)
-            method = ("RK4   [R]" if cfg.rk4 else "Euler   [R]") if j else ("Simpson   [T]" if cfg.simpson else "Trapesium   [T]")
+            method = ("RK4   [R]" if cfg.rk4 else "Euler   [R]") if j else ("Simpson   [T]" if cfg.simpson else "Trapezoid   [T]")
             if self.button(x+22, 465, 257, 46, method, color) or (pg.K_r if j else pg.K_t) in self.keys:
                 if j:
                     cfg.rk4 = not cfg.rk4
@@ -246,34 +246,34 @@ class UI:
                 else:
                     cfg.n = 6-cfg.n
             if self.back != HOME and g.stack[c.PRECISION if j else c.INTEGRAL]:
-                self.label("Precision Core mengunci RK4" if j else "Integral Reactor mengunci Simpson", x+23, 514, 15, GOLD)
-        self.label("Tombol di atas mengubah simulasi. Fine Mesh menggandakan n, Adaptive Clock membagi h di medan.", 65, 554, 18, MUTED)
+                self.label("Precision Core locks RK4" if j else "Integral Reactor locks Simpson", x+23, 514, 15, GOLD)
+        self.label("These settings affect combat. Fine Mesh doubles n. Adaptive Clock halves h inside wells.", 65, 554, 18, MUTED)
         if self.back != HOME:
-            self.label(f"Ledakan terakhir   {g.last_energy:.2f} J   /   {g.last_damage:.2f} damage per inti    /    {g.kills} kill", 65, 586, 18, CYAN)
-        if self.button(65, 630, 211, 48, "Kembali  [Esc]") or self.keys & {pg.K_ESCAPE, pg.K_n}:
+            self.label(f"Last blast   {g.last_energy:.2f} J   /   {g.last_damage:.2f} damage per core    /    Kills {g.kills}", 65, 586, 18, CYAN)
+        if self.button(65, 630, 211, 48, "Back  [Esc]") or self.keys & {pg.K_ESCAPE, pg.K_n}:
             g.mode = self.back
 
     def summary(self):
         g = self.g
         pause, report = g.mode == PAUSE, g.mode == REPORT
-        title = {PAUSE: c.ZONES[g.sector], REPORT: "Penjaga dikalahkan", WON: "Stasiun terselamatkan", LOST: "Sinyal terputus"}
-        self.heading("MISI DIJEDA" if pause else "LAPORAN SEKTOR" if report else "LAPORAN AKHIR", title[g.mode])
+        title = {PAUSE: c.ZONES[g.sector], REPORT: "Guardian defeated", WON: "Station saved", LOST: "Signal lost"}
+        self.heading("PAUSED" if pause else "SECTOR REPORT" if report else "RUN SUMMARY", title[g.mode])
         t = int(g.elapsed)
-        self.label(f"{c.PILOTS[g.hero]}  /  {c.GUNS[g.gun]}    {t//60:02}:{t%60:02}    {g.kills} KILL    LV {g.level}    KOMBO x{g.peak}    {g.coins} CR", 65, 162, 22)
-        self.label("PENGUAT AKTIF", 65, 219, 19, CYAN)
+        self.label(f"{c.PILOTS[g.hero]}  /  {c.GUNS[g.gun]}    {t//60:02}:{t%60:02}    KILLS {g.kills}   LV {g.level}    COMBO x{g.peak}    {g.coins} CR", 65, 162, 22)
+        self.label("ACTIVE BUFFS", 65, 219, 19, CYAN)
         items = [i for i in range(40) if g.stack[i]]
         for n, i in enumerate(items):
             self.label(f"{c.BUFFS[i][0]} x{g.stack[i]}", 65+n//10*285, 251+n%10*23, 17, RARITY[c.BUFFS[i][3]])
         if not items:
-            self.label("Kalahkan musuh untuk mengumpulkan EXP.", 65, 250, 22, MUTED, "bold")
+            self.label("Defeat enemies to earn EXP.", 65, 250, 22, MUTED, "bold")
         if pause:
-            self.label("WASD gerak    Spasi dash    F tembak otomatis    M audio    F11 layar penuh", 65, 490)
-            self.label("Klik kiri untuk menembak. Tahan kanan untuk menarik, lepas untuk meledakkan medan.", 65, 521, 18, MUTED)
+            self.label("WASD move    Space dash    F auto-fire    M sound    F11 fullscreen", 65, 490)
+            self.label("Left-click to fire. Hold the right mouse button to pull enemies in. Release to detonate.", 65, 521, 18, MUTED)
         else:
-            self.label(f"Rekor {g.profile.best}/3 sektor   /   {g.profile.kills} kill total   /   Progres tersimpan antarmisi", 65, 490)
+            self.label(f"Best  {g.profile.best}/3 sectors   /   {g.profile.kills} total kills   /   Unlocks carry over between runs", 65, 490)
             unlock = ("Atlas, Lance, Chain Arc, Void Crown", "Vortex, Redline, Seeker", "Nyx, Nova")[g.sector]
-            self.label("Penguat direset saat misi baru." if g.mode == LOST else "Terbuka    "+unlock, 65, 525, 18, GOLD)
-        action = "Lanjut" if pause else "Sektor baru" if report else "Main lagi"
+            self.label("Buffs reset at the start of each run." if g.mode == LOST else "Unlocked    "+unlock, 65, 525, 18, GOLD)
+        action = "Resume" if pause else "Next sector" if report else "Play again"
         if self.button(65, 600, 312, 59, action+"  [Enter]", CYAN, True) or pg.K_RETURN in self.keys:
             if report:
                 g.next_sector()
@@ -284,7 +284,7 @@ class UI:
             self.open_panel(CODEX)
         if self.button(627, 600, 204, 59, "Lab  [N]"):
             self.open_panel(LAB)
-        if self.button(963, 600, 250, 59, "Akhiri misi" if pause else "Menu utama"):
+        if self.button(963, 600, 250, 59, "End run" if pause else "Main menu"):
             g.mode = LOST if pause else HOME
         if pg.K_ESCAPE in self.keys and not report:
             g.mode = PLAY if pause else HOME
@@ -317,4 +317,4 @@ class UI:
         if self.muted:
             self.label("OFF" if g.mode == PLAY else "M  /  AUDIO OFF", 1218 if g.mode == PLAY else 1072, 13, 15, MUTED)
         if self.save_error:
-            self.label("Gagal menyimpan progres", 640, 64, 16, RED, center=True)
+            self.label("Could not save progress", 640, 64, 16, RED, center=True)

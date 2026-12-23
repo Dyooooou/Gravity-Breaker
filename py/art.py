@@ -203,31 +203,31 @@ def hud(s, g, mouse):
     text(s, f"0{g.sector+1}   /   {c.ZONES[g.sector]}", 640, 7, 27, PALE, "bold", True)
     if g.wave < 4:
         left = ceil(WAVE-g.time)
-        text(s, f"GELOMBANG  {g.wave+1}/4    {left//60:02}:{left%60:02}", 640, 37, 18, GOLD, center=True)
+        text(s, f"WAVE  {g.wave+1}/4    {left//60:02}:{left%60:02}", 640, 37, 18, GOLD, center=True)
     else:
         e = g.enemies[0]
         text(s, c.FOES[e.kind], 640, 32, 18, RED, center=True)
         bar(s, 460, 56, 360, 6, e.hp/e.maximum, RED)
-    text(s, f"LV {g.level:02}    {g.kills} KILL    {g.coins} CR", 915, 13)
+    text(s, f"LV {g.level:02}    KILLS {g.kills}   {g.coins} CR", 915, 13)
     bar(s, 915, 39, 335, 9, g.xp/g.need(), GOLD)
     pg.draw.rect(s, INK, (0, 666, 1280, 54))
-    text(s, "SPASI  DASH", 28, 682, 17, MUTED)
+    text(s, "SPACE  DASH", 28, 682, 17, MUTED)
     for i in range(g.dash_max()):
         pg.draw.rect(s, CYAN if i < g.dash else LINE, (149+i*21, 685, 15, 13))
-    text(s, "RMB  MEDAN", 253, 682, 17, MUTED)
-    charge = f"{g.stored():.1f} J" if g.field.centers else f"{g.cool:.1f} s" if g.cool > 0 else "SIAP"
+    text(s, "RMB  WELL", 253, 682, 17, MUTED)
+    charge = f"{g.stored():.1f} J" if g.field.centers else f"{g.cool:.1f} s" if g.cool > 0 else "READY"
     text(s, charge, 365, 682, 17, VIOLET if g.field.centers else CYAN)
     solver = "RK4" if g.cfg.rk4 or g.stack[c.PRECISION] else "EULER"
-    method = "SIMPSON" if g.cfg.simpson or g.stack[c.INTEGRAL] else "TRAPESIUM"
+    method = "SIMPSON" if g.cfg.simpson or g.stack[c.INTEGRAL] else "TRAPEZOID"
     text(s, f"{solver}   /   {method}", 475, 682, 17, VIOLET)
     text(s, "F  AUTO ON" if g.auto else "F  AUTO OFF", 739, 682, 17, CYAN if g.auto else MUTED)
-    text(s, "C  CODEX    N  LAB    ESC  JEDA", 902, 682, 17, MUTED)
+    text(s, "C  CODEX    N  LAB    ESC  PAUSE", 902, 682, 17, MUTED)
     if g.combo >= 3:
         text(s, f"x{g.combo} COMBO", 1100, 100, 22, GOLD)
     if g.message_time > 0:
         text(s, g.message, 640, 106, 31, CYAN, "bold", True)
     if g.elapsed < 8:
-        text(s, "WASD gerak   /   Klik kiri tembak   /   Tahan kanan lalu lepas untuk meledakkan medan", 640, 605, 17, center=True)
+        text(s, "WASD to move   /   Left click to fire   /   Hold right click to charge. Release to detonate.", 640, 605, 17, center=True)
     pg.draw.circle(s, PALE, xy(mouse), 12, 2)
     for i in range(4):
         pg.draw.line(s, CYAN, xy(mouse+polar(i*pi/2, 9)), xy(mouse+polar(i*pi/2, 17)), 2)
