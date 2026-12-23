@@ -1,0 +1,134 @@
+import math
+import unittest
+from pathlib import Path
+import re
+
+import content as c
+from game import Game, Profile, Input, DT, CHOICE, SHOP, EVENT, LOST, WON, PLAY, REPORT, price
+from numeric import energy, Field, trial
+
+
+class Tests(unittest.TestCase):
+    def test_catalog(self):
+        source = (Path(__file__).parent.parent / "c/content.h").read_text()
+        self.assertEqual((len(c.BUFFS), len(c.EVOS)), (40, 8))
+        for values in re.findall(r'\{"([^"]+)","([^"]+)",(\w+),(\w+),(\w+)\}', source):
+            name, desc, *ids = values
+            parts = tuple(int(a) if a.isnumeric() else getattr(c, a) for a in ids)
+            self.assertIn((name, desc, *parts), c.BUFFS+c.EVOS)
+        for i, item in enumerate(c.BUFFS):
+            g = Game()
+            g.acquire(i)
+            self.assertEqual(g.stack[i], 1)
+        for i, recipe in enumerate(c.EVOS):
+            for piece in recipe[2:]:
+                g.acquire(piece)
+            self.assertTrue(g.evo[i])
+        self.assertEqual(g.profile.evolutions, 255)
+        self.assertEqual(Profile.decode(g.profile.encode()), g.profile)
+
+    def test_numeric(self):
+        self.assertEqual([energy(2, n, s) for n in (2, 4) for s in (False, True)], [34, 32, 32.5, 32])
+        self.assertEqual(Field([0]).integrate(50, 0, .1, False), (50, -80))
+        self.assertAlmostEqual(Field([0]).integrate(50, 0, .1, True)[0], 50*math.cos(.4), delta=.001)
+        exact = 50*math.cos(4)
+        self.assertLess(abs(trial(120, False)-exact), abs(trial(60, False)-exact))
+        self.assertAlmostEqual(trial(60, True), exact, delta=.001)
+
+    def test_mechanics(self):
+        g = Game()
+        for gun in range(5):
+            g.start(gun%3, gun, 11)
+            g.tick(Input(mouse=900+300j, shoot=True, dash=True))
+            self.assertEqual(len(g.shots), 5 if gun == 1 else 1)
+            self.assertGreater(g.dash_time, 0)
+        g.start(0, 0, 77)
+        g.cfg.simpson, g.cfg.n = False, 2
+        for _ in range(120):
+            g.gravity(Input(mouse=360+300j, hold=True))
+        self.assertEqual(g.last_damage, 102)
+        g.start(0, 0, 77)
+        for i in [c.INTEGRAL, c.FOCUS, c.TWIN]:
+            g.acquire(i)
+        for _ in range(120):
+            g.gravity(Input(mouse=360+300j, hold=True))
+        self.assertEqual(g.last_damage, 160)
+        g.start(0, 0, 77)
+        g.gravity(Input(mouse=360+300j, hold=True))
+        g.shoot(410+300j, 0j, 12, 3, True)
+        g.cfg.rk4 = False
+        g.bullets()
+        self.assertEqual(g.shots[0].p.real, 410)
+        g.acquire(c.ADAPT)
+        g.acquire(c.PRECISION)
+        g.shots[0].v = 0j
+        g.bullets()
+        self.assertAlmostEqual(g.shots[0].p.real, 360+50*math.cos(4*DT), delta=.001)
+        g.acquire(c.REVERSE)
+        g.release()
+        self.assertFalse(g.shots[0].red)
+        g.start(0, 0, 77)
+        g.gravity(Input(mouse=360+300j, hold=True))
+        g.acquire(c.HORIZON)
+        g.shoot(410+300j, 0j, 12, 3, True)
+        g.bullets()
+        self.assertEqual(g.captured, 1)
+        g.release()
+        self.assertFalse(g.shots[0].red)
+        for _ in range(100):
+            g.draft(CHOICE)
+            self.assertEqual(len(set(g.offer)), 3)
+        g.coins = 95
+        for _ in range(3):
+            g.reroll()
+        self.assertEqual((g.coins, g.rerolls), (0, 2))
+        g.choose(0)
+        g.hurt(500)
+        g.deaths()
+        self.assertEqual(g.mode, LOST)
+        g.start(0, 0, 77)
+        self.assertFalse(any(g.stack))
+        self.assertTrue(g.profile.seen)
+
+    def test_campaign(self):
+        for seed in (143, 144, 145):
+            g = Game()
+            g.start(0, 0, seed)
+            frame = shops = events = bosses = 0
+            elite = set()
+            while g.mode not in (WON, LOST) and frame < 60*1250:
+                if g.mode == PLAY:
+                    if g.elite:
+                        elite.add(g.sector)
+                    a = frame*DT*.47
+                    goal = 640+360j+complex(460*math.cos(a), 215*math.sin(a))
+                    target = g.nearest(g.p)
+                    g.tick(Input(goal-g.p, target.p if target else 640+360j, True, frame%346 < 122, frame%119 == 0))
+                    frame += 1
+                elif g.mode == REPORT:
+                    bosses += 1
+                    g.next_sector()
+                elif g.mode == EVENT:
+                    events += 1
+                    g.choose(0)
+                else:
+                    self.assertIn(g.mode, (CHOICE, SHOP))
+                    shops += g.mode == SHOP
+
+                    def score(j):
+                        i = g.offer[j]
+                        if i in (c.HEAL, c.SHIELD, c.MULTI, c.LEECH, c.RAPID):
+                            return 9
+                        if i in (c.FORCE, c.ARMOR, c.PIERCE):
+                            return 6
+                        return -15 if c.BUFFS[i][3] == 5 else c.BUFFS[i][3]
+
+                    pick = max(range(3), key=score)
+                    g.choose(-1 if g.mode == SHOP and g.coins < price(g.offer[pick]) else pick)
+            print(f"Seed {seed}: {frame/60:.1f}s, kills {g.kills}, level {g.level}, bosses defeated {g.profile.best}")
+            self.assertEqual((g.mode, g.profile.best, shops, events, bosses, len(elite)), (WON, 3, 3, 3, 2, 3))
+            self.assertTrue(900 <= frame/60 <= 1200)
+
+
+if __name__ == "__main__":
+    unittest.main()

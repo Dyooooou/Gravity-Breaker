@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Play · Gravity Breaker</title>
+  <link rel="icon" href="ship.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="game">
+  <div class="bar">
+    <a href="./">← Versions</a>
+    <span id="engine"></span>
+    <button id="full" type="button">Full screen</button>
+  </div>
+  <div id="stage">
+    <canvas width="1280" height="720" id="canvas" tabindex="0" aria-label="Gravity Breaker. Enter to start, WASD to move, left mouse to shoot, hold right mouse to charge."></canvas>
+    <div id="status" role="status">Loading game…</div>
+  </div>
+  <script src="launch.js"></script>
+</body>
+</html>

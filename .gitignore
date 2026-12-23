@@ -1,0 +1,10 @@
+.check/
+.venv/
+__pycache__/
+*.pyc
+*.sav
+*.exe
+*.env
+*.docx
+*.zip
+!docs/python.zip

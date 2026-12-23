@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#070b17;--mint:#5ef9e1;--ice:#f4f7ff;--muted:#aec0d7}
+body{margin:0;background:var(--ink);color:var(--ice);font:16px system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+main{max-width:1920px;min-height:100vh;min-height:100svh;margin:auto;padding:0 6%;display:flex;flex-direction:column;isolation:isolate;position:relative;overflow:hidden}
+main:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#060a17 0%,transparent 28%,transparent 84%,#060a1790),url(sky.png) center center / cover no-repeat}
+header,footer,.bar{display:flex;align-items:center;justify-content:space-between}
+header{height:clamp(72px,11vh,126px);border-bottom:1px solid #ffffff25;font-size:14px}
+header a,.bar a{font-weight:600;color:var(--ice)}
+header a:hover,.bar a:hover{color:var(--mint)}
+.brand,h2,small,.bar span{font:700 14px Consolas,monospace;letter-spacing:.095em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:14px;color:var(--mint)}
+.brand span{color:#8590a7}
+i{display:inline-block;width:7px;height:23px;background:#ff854b;box-shadow:12px 0 var(--mint),24px 0 var(--mint);transform:skew(-18deg);margin:0 22px 0 4px}
+section{flex:1;display:flex;align-items:center;padding:38px 0 46px}
+h1{margin:0 0 0 -0.055em;letter-spacing:-.055em;line-height:.87;font:italic 1000 clamp(70px,min(8.25vw,13.1vh),152px)/.87 "Arial Black",system-ui,sans-serif;text-transform:uppercase}
+strong{font-weight:inherit;color:#ff854b}
+p{font-size:clamp(18px,1.48vw,26px);font-weight:500;line-height:1.4;color:#d5e0f2;margin:1.35em 0 2em}
+h2{margin:0 0 14px;color:var(--muted)}
+nav{display:flex;gap:14px}
+nav a{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 21px 17px;background:var(--mint);color:var(--ink);width:clamp(198px,16vw,288px);font-size:clamp(20px,1.52vw,29px);font-weight:800;transition:.16s ease}
+nav a+ a{background:#171f32eb;border:1px solid #92a9cd;color:var(--ice)}
+nav a:hover,nav a:focus-visible{color:var(--ink);background:var(--ice);transform:translateY(-3px)}
+small{display:block;font-size:12px;margin-top:4px;opacity:.8}
+b{font-size:16px}
+.note{color:var(--muted);font-size:14px;margin-top:15px}
+footer{border-top:1px solid #ffffff25;min-height:86px;gap:16px;flex-wrap:wrap;padding:24px 0;color:var(--muted);font-size:14px}
+kbd{color:var(--ice);background:#141d30;border:1px solid #36455d;border-radius:4px;padding:4px 8px;margin-right:5px;font:600 13px Consolas,monospace}
+.squad{position:absolute;left:60%;top:69%;width:11vw;transform:rotate(-32deg);pointer-events:none;animation:float 5s ease-in-out infinite alternate}
+.squad img{display:block;width:80%;filter:drop-shadow(-10px 0 8px #56f9e555)}
+.squad img+img{position:absolute;width:32%;left:-33%;top:-22%;filter:hue-rotate(80deg)}
+.squad img:last-child{top:94%;filter:hue-rotate(-110deg)}
+@keyframes float{to{translate:12px -14px}}
+@media(prefers-reduced-motion:reduce){.squad{animation:none}}
+@media(max-width:950px),(max-aspect-ratio:11/10){
+  main:before{background:linear-gradient(0deg,var(--ink) 35%,transparent 85%),url(sky.png) 79% top / auto 61% no-repeat}
+  .squad{left:71%;top:24%;width:20vw}
+  section{align-items:flex-end;padding-top:24vh}
+  .brand,header a{font-size:11px;gap:6px}
+  h1{font-size:min(15vw,112px);text-shadow:0 3px 25px var(--ink)}
+  nav a{width:100%;font-size:18px;padding:14px;gap:5px}
+  nav{gap:10px}
+  .copy{width:100%}
+  p{margin:1em 0 1.45em}
+  footer{justify-content:flex-start;gap:18px}
+}
+.game{display:grid;grid-template-rows:52px 1fr;overflow:hidden;height:100dvh}
+.bar{padding:0 3%;background:#10192b;font-size:14px;border-bottom:1px solid #263450}
+.bar span{color:var(--mint)}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid #43536d;background:transparent;border-radius:4px;padding:5px 12px}
+button:hover{border-color:var(--mint)}
+#stage{display:grid;place-items:center;min-height:0}
+canvas{display:block;width:min(100vw,calc((100dvh - 52px)*16/9))!important;height:auto!important;aspect-ratio:16/9;outline:0;touch-action:none}
+#stage:fullscreen canvas{width:min(100vw,177.7778dvh)!important}
+#status{position:absolute;max-width:85%;padding:20px;color:var(--mint);text-align:center;background:var(--ink);font:16px Consolas,monospace}
+@media(max-width:600px){.bar span{font-size:11px}.bar{font-size:12px}}
