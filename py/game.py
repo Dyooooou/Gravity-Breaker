@@ -113,7 +113,7 @@ class Game:
         self.stack = [0]*len(c.BUFFS)
         self.evo = [False]*len(c.EVOS)
         self.level = 1
-        self.sector = self.wave = self.coins = self.xp = self.kills = 0
+        self.sector = self.wave = self.squad = self.coins = self.xp = self.kills = 0
         self.offer = []
         self.rerolls = 0
         self.p, self.aim = 640+368j, 1+0j
@@ -258,23 +258,29 @@ class Game:
         return min((e for e in self.enemies if e.hp > 0 and e is not skip),
                    key=lambda e: abs(e.p-p), default=None)
 
-    def spawn(self, k, elite=False):
+    def spawn(self, k, elite=False, p=None):
         if len(self.enemies) >= 96:
             return
-        while True:
+        while p is None:
             if self.roll(2):
                 p = complex(60+self.roll(1160), 115 if self.roll(2) else 620)
             else:
                 p = complex(61 if self.roll(2) else 1219, 112+self.roll(504))
-            if abs(p-self.p) >= 265:
-                break
-        r = (12, 15, 16, 22, 14, 14, 16, 10, 43, 49, 56)[k] * (1.45 if elite else 1)
-        hp = (19, 32, 42, 95, 35, 25, 55, 24, 4200, 12000, 32000)[k]
-        hp *= (1 if k >= 8 else 1+.55*self.sector+.08*self.wave) * (4 if elite else 1)
+            if abs(p-self.p) < 265:
+                p = None
+        r = (12, 15, 16, 22, 14, 14, 16, 10, 13, 16, 19, 15, 43, 49, 56)[k] * (1.45 if elite else 1)
+        hp = (19, 32, 42, 95, 35, 25, 55, 24, 26, 40, 48, 32, 4200, 12000, 32000)[k]
+        hp *= (1 if k >= c.ARGUS else 1+.55*self.sector+.08*self.wave) * (4 if elite else 1)
         slot = next((i for i, e in enumerate(self.enemies) if i != e.slot), len(self.enemies))
         enemy = Enemy(k, slot, clamp(p, r), hp, hp, r, elite)
         self.enemies.insert(slot, enemy)
         return enemy
+
+    def escorts(self, p, count):
+        side = unit(self.p-p)*1j
+        for j in range(count):
+            offset = (1+j//2)*(1 if j%2 else -1)
+            self.spawn(0, p=p+side*42*offset)
 
     def shoot(self, *args):
         if len(self.shots) < 768:
@@ -418,12 +424,14 @@ class Game:
             e.fire -= DT
             dist = abs(self.p-e.p)
             direction = unit(self.p-e.p)
-            speed = (79, 58, 70, 46, 93, 74, 48, 147, 51, 65, 78)[k]*(1+.08*self.sector)
+            speed = (79, 58, 70, 46, 93, 74, 48, 147, 110, 63, 69, 77, 51, 65, 78)[k]*(1+.08*self.sector)
             v = direction*speed
-            if (k in (1, 6) or k >= 8) and dist < (445 if k == 6 else 290):
+            if (k in (1, 6, c.SALVO) or k >= c.ARGUS) and dist < (445 if k == 6 else 290):
                 v *= 1j
             if k in (4, 7):
                 v += direction*1j*speed*sin(5*e.clock+e.slot)
+            if k == c.FLANKER and dist > 110:
+                v += direction*1j*(speed if e.slot%2 else -speed)
             if k in (2, 6):
                 if e.fire > .65:
                     e.aim = direction
@@ -438,17 +446,25 @@ class Game:
                     e.v = e.aim
                 if k == 3 or e.elite:
                     self.burst(e.p, 8, 145, e.clock, 10, True)
-                if k >= 8:
-                    self.burst(e.p, (12, 8, 17)[k-8], 165 if k == 8 else 192, e.clock*(2 if k == 9 else 1), 13, True)
-                    if k != 9:
+                if k == c.SALVO:
+                    for j in (-1, 0, 1):
+                        self.shoot(e.p, direction*polar(j*.24, 205), 9, 6, True)
+                if k == c.MEDIC:
+                    for ally in self.enemies:
+                        if ally.kind < c.MEDIC and 0 < ally.hp < ally.maximum and abs(ally.p-e.p) < 175:
+                            ally.hp = min(ally.maximum, ally.hp+12)
+                            self.effect(e.p, ally.p-e.p, .25, 2, 4)
+                if k >= c.ARGUS:
+                    self.burst(e.p, (12, 8, 17)[k-c.ARGUS], 165 if k == c.ARGUS else 192, e.clock*(2 if k == c.HELIX else 1), 13, True)
+                    if k != c.HELIX:
                         self.shoot(e.p, direction*305, 15, 5, True)
-                    if k == 10 and self.roll(4) == 0:
+                    if k == c.ECLIPSE and self.roll(4) == 0:
                         self.spawn(0)
-                e.fire = {8: 1.45, 9: .72, 10: 1.04, 1: 2.45}.get(k, 3)
+                e.fire = {c.ARGUS: 1.45, c.HELIX: .72, c.ECLIPSE: 1.04, 1: 2.45}.get(k, 3)
             if e.slow > 0:
                 v *= .52
             a = self.field.pull(e.p)
-            if k < 8 and a:
+            if k < c.ARGUS and a:
                 v = 0j if self.evo[c.TIMELOCK] else v+a*.23
             e.p = clamp(e.p+v*DT, e.radius)
             for sat in sats:
@@ -458,7 +474,7 @@ class Game:
                 self.burst(e.p, 8, 215, 0, 10, True)
                 e.hp = 0
             elif dist < e.radius+12:
-                self.hurt(22 if k >= 8 else 12)
+                self.hurt(22 if k >= c.ARGUS else 12)
 
     def hit_enemy(self, shot, e):
         b = self.stack
@@ -519,15 +535,15 @@ class Game:
         self.enemies.clear()
         self.shots.clear()
         self.field.centers.clear()
-        self.charge = self.captured = self.cool = self.dash_time = self.time = 0
+        self.charge = self.captured = self.cool = self.dash_time = self.time = self.squad = 0
         self.dash, self.elite, self.spawn_timer = self.dash_max(), False, .5
 
     def finish_wave(self):
         self.clear_arena()
         self.wave += 1
         if self.wave == 4:
-            self.spawn(8+self.sector)
-            self.toast(c.FOES[8+self.sector])
+            self.spawn(c.ARGUS+self.sector)
+            self.toast(c.FOES[c.ARGUS+self.sector])
             self.sounds |= 16
         elif self.wave == 3:
             self.mode = EVENT
@@ -546,7 +562,7 @@ class Game:
     def deaths(self):
         victory = False
         b = self.stack
-        for e in self.enemies:
+        for e in self.enemies.copy():
             if e.hp > 0:
                 continue
             self.kills += 1
@@ -562,7 +578,9 @@ class Game:
                 self.dash = self.dash_max()
             if b[c.FRAG]:
                 self.burst(e.p, 4, 440, self.time, 14*self.power(), False)
-            victory |= e.kind >= 8
+            victory |= e.kind >= c.ARGUS
+            if e.kind == c.SPLITTER:
+                self.escorts(e.p, 2)
             self.sparks(e.p, 16, 1)
             self.sounds |= 64
         self.enemies = [e for e in self.enemies if e.hp > 0]
@@ -596,8 +614,13 @@ class Game:
         if self.wave < 4:
             self.spawn_timer -= DT
             if self.spawn_timer <= 0:
-                self.spawn(self.roll(min(8, 3+self.wave+2*self.sector)))
+                self.spawn(self.roll(min(c.FLANKER, 3+self.wave+2*self.sector)))
                 self.spawn_timer = .97-.105*self.wave-.15*self.sector-.14*self.time/WAVE
+            if self.time >= 4+12*self.squad:
+                lead = self.spawn(c.FLANKER+(self.squad+self.wave)%4)
+                if lead:
+                    self.escorts(lead.p, 2+self.sector)
+                self.squad += 1
             if self.wave == 1 and self.time >= 32 and not self.elite:
                 self.spawn(3, True)
                 self.elite = True

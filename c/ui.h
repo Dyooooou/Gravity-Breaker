@@ -39,7 +39,7 @@ static void hud(void){
         middle(mono,TextFormat("WAVE  %d/4    %02d:%02d",g.wave+1,left/60,left%60),640,38,18,gold);
     }else{
         Enemy e=g.enemies[0];
-        middle(mono,foes[8+g.sector],640,32,18,red);
+        middle(mono,foes[e.kind],640,32,18,red);
         if(e.max>0)bar(460,56,360,6,e.hp/e.max,red);
     }
     tag(TextFormat("LV %02d    KILLS %d   %d CR",g.level,g.kills,g.coins),915,13,18,pale);

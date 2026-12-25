@@ -134,6 +134,15 @@ For a gravity build, collect Binary Star, Event Horizon, and Supernova. Place th
 
 Each sector has four 75-second waves. Survive until the timer expires to clear the arena. Boss fights have no time limit.
 
+Reinforcements arrive four seconds into each wave and every 12 seconds after that. Each squad has a leader and two Drone escorts in Aruna Orbit, three in Nadir Belt, or four in Umbra Core. Squads stop during boss fights.
+
+| Leader | How to spot it | What to watch for |
+|---|---|---|
+| Flanker | Pink chevron | Curves around you, then rushes straight in at close range. |
+| Salvo | Three gold dots | Fires a fan of three shots. Dodge sideways across the spread. |
+| Splitter | Twin blue cores | Releases two more Drones when destroyed. Leave room to escape. |
+| Medic | Green cross | Restores up to 12 HP to nearby wounded enemies. Take it out first. |
+
 1. Finish the first wave for an extra buff choice.
 2. An elite Bastion appears 32 seconds into wave two. After the wave, buy one card from the orbital shop or press Esc to skip it.
 3. After wave three, use the emergency pod to restore 45 HP, trade 20 HP for a buff choice, or take 50 credits.
@@ -151,7 +160,7 @@ Running out of HP or closing the game ends your run. Levels, credits, and buffs 
 
 - **3 pilots.** Vega has 110 HP and two dashes. Atlas has 160 HP and 30 shield points. Nyx has 90 HP and a 35% fire rate bonus.
 - **5 weapons.** Pulse fires continuously, Scatter fires five bullets per shot, Lance pierces targets, Vortex homes in, and Nova deals area damage.
-- **8 regular enemies.** Drone pursues, Gunner keeps its distance, Ram charges, Bastion fires in a ring, Weaver zigzags, Mine explodes at close range, Sniper marks its line of fire, and Wisp gives chase at high speed.
+- **12 regular enemies.** Alongside the four squad leaders, Drone pursues, Gunner keeps its distance, Ram charges, Bastion fires in a ring, Weaver zigzags, Mine explodes at close range, Sniper marks its line of fire, and Wisp gives chase at high speed.
 - **3 bosses, 40 buffs, 8 evolutions, and 4 numerical methods across 2 modules.** A successful run targets 15–20 minutes of active play, excluding pauses and card selection.
 
 ## Run locally

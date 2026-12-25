@@ -50,7 +50,7 @@ static void checkBuilds(void){
     assert(!available(SEEK)&&!available(SHOCK));
     profile.best=1;assert(available(SHOCK)&&!available(SEEK));
     profile.best=2;assert(available(SEEK));
-    for(int k=0;k<11;k++){
+    for(int k=0;k<FOE_COUNT;k++){
         start(0,0,42);
         Enemy *e=spawn(k,false);
         assert(e&&e->kind==k);
@@ -58,9 +58,36 @@ static void checkBuilds(void){
         assert(isfinite(e->p.x)&&isfinite(e->p.y));
     }
 }
+static void checkSquads(void){
+    for(int sector=0;sector<3;sector++){
+        start(0,0,42);g.sector=sector;
+        for(int j=0;j<6;j++){
+            g.time=4+12*j;g.spawn=1;tick((Input){0});
+            int first=j*(3+sector);
+            assert(g.enemies[first].kind==FLANKER+j%4);
+            assert(g.enemies[first+2+sector].hp>0&&g.enemies[first+3+sector].hp==0);
+        }
+        g.wave=3;finishWave();g.time=4;tick((Input){0});
+        assert(g.enemies[0].kind==ARGUS+sector&&g.enemies[1].hp==0);
+    }
+    start(0,0,42);
+    Enemy *flanker=spawnAt(FLANKER,false,vec(300,368));
+    Enemy *salvo=spawnAt(SALVO,false,vec(300,368));salvo->fire=0;
+    Enemy *medic=spawnAt(MEDIC,false,vec(300,300));medic->fire=0;
+    Enemy *splitter=spawnAt(SPLITTER,false,vec(320,300));splitter->hp=0;
+    flanker->hp=1;salvo->hp--;medic->hp--;
+    enemies();
+    assert(flanker->p.x>300&&flanker->p.y!=368);
+    assert(g.shots[0].m.v.y<0&&g.shots[1].m.v.y==0&&g.shots[2].m.v.y>0&&g.shots[3].life==0);
+    assert(flanker->hp==13&&salvo->hp==salvo->max&&medic->hp==medic->max-1);
+    deaths();
+    assert(g.mode==PLAY&&g.kills==1&&g.enemies[4].hp>0&&g.enemies[5].hp>0);
+    assert(g.enemies[4].kind==0&&g.enemies[5].kind==0&&g.enemies[6].hp==0);
+}
 int main(void){
     checkField();
     checkBuilds();
+    checkSquads();
     assert(COUNT==40&&trial(60,true).p.x<0);
     for(int i=0;i<COUNT;i++)assert(buffs[i].name&&tiers[buffs[i].tier]&&categories[buffs[i].cat]);
     for(int i=0;i<5;i++)assert(guns[i]&&gunInfo[i]&&traits[i%3]&&pilots[i%3]);

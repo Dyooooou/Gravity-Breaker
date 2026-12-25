@@ -90,6 +90,42 @@ class Tests(unittest.TestCase):
         self.assertFalse(any(g.stack))
         self.assertTrue(g.profile.seen)
 
+    def test_squads(self):
+        g = Game()
+        for sector in range(3):
+            g.start(0, 0, 42)
+            g.sector = sector
+            for j in range(6):
+                g.time, g.spawn_timer = 4+12*j, 1
+                g.tick(Input())
+                self.assertEqual(len(g.enemies), (j+1)*(3+sector))
+                self.assertEqual(g.enemies[j*(3+sector)].kind, c.FLANKER+j%4)
+            g.wave = 3
+            g.finish_wave()
+            g.time = 4
+            g.tick(Input())
+            self.assertEqual([e.kind for e in g.enemies], [c.ARGUS+sector])
+
+    def test_squad_leaders(self):
+        g = Game()
+        g.start(0, 0, 42)
+        flanker = g.spawn(c.FLANKER, p=300+368j)
+        salvo = g.spawn(c.SALVO, p=300+368j)
+        medic = g.spawn(c.MEDIC, p=300+300j)
+        splitter = g.spawn(c.SPLITTER, p=320+300j)
+        salvo.fire = medic.fire = splitter.hp = 0
+        flanker.hp = 1
+        salvo.hp -= 1
+        medic.hp -= 1
+        g.move_enemies()
+        self.assertGreater(flanker.p.real, 300)
+        self.assertNotEqual(flanker.p.imag, 368)
+        self.assertEqual([math.copysign(1, s.v.imag) if s.v.imag else 0 for s in g.shots], [-1, 0, 1])
+        self.assertEqual((flanker.hp, salvo.hp, medic.hp), (13, salvo.maximum, medic.maximum-1))
+        g.deaths()
+        self.assertEqual((g.mode, g.kills), (PLAY, 1))
+        self.assertEqual([e.kind for e in g.enemies], [c.FLANKER, c.SALVO, c.MEDIC, 0, 0])
+
     def test_campaign(self):
         for seed in (143, 144, 145):
             g = Game()

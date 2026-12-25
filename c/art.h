@@ -112,10 +112,16 @@ static void enemyArt(Enemy e){
     Vec p=e.p;
     int k=e.kind;
     Color c=e.flash>0?pale:e.elite?gold:k==1||k==6?orange:k==4||k==7?violet:red;
-    int sides=3+k%5;
+    if(e.flash<=0&&!e.elite){
+        if(k==FLANKER)c=(Color){255,105,202,255};
+        if(k==SALVO)c=gold;
+        if(k==SPLITTER)c=blue;
+        if(k==MEDIC)c=(Color){101,247,176,255};
+    }
+    int sides=3+(k>=ARGUS?k-4:k)%5;
     if((k==2||k==6)&&e.fire<.65f)stroke(p,add(p,mul(e.aim,1100)),2,Fade(red,.55f));
     glow(p,r*2,c,.22f);
-    if(e.elite||k>=8){
+    if(e.elite||k>=ARGUS){
         for(int j=0;j<4;j++)segment(p,r+9,90*j+a*55,57,3,gold);
         ring(p,r+3,1,c);
     }
@@ -127,8 +133,19 @@ static void enemyArt(Enemy e){
     }
     DrawPoly(p,sides,r*.7f,a*RAD2DEG,ink);
     DrawPolyLinesEx(p,sides,r*.7f,a*RAD2DEG,1.7f,c);
-    DrawCircleV(p,r*.29f,c);DrawCircleV(p,r*.13f,pale);
-    if(k>=8){
+    if(k==MEDIC){
+        stroke(add(p,vec(-6,0)),add(p,vec(6,0)),4,c);
+        stroke(add(p,vec(0,-6)),add(p,vec(0,6)),4,c);
+    }else if(k==SPLITTER){
+        for(int j=-1;j<=1;j+=2)DrawCircleV(add(p,polar(a,j*5)),3.5f,c);
+    }else if(k==SALVO){
+        for(int j=-1;j<=1;j++)DrawCircleV(add(p,polar(a+j*TAU/3,5)),2.5f,c);
+    }else if(k==FLANKER){
+        for(int j=-1;j<=1;j+=2)stroke(add(p,polar(a,5)),add(p,polar(a+j*2.3f,6)),3,c);
+    }else{
+        DrawCircleV(p,r*.29f,c);DrawCircleV(p,r*.13f,pale);
+    }
+    if(k>=ARGUS){
         for(int j=0;j<6;j++)segment(p,r*.51f,j*60-a*90,39,3,pale);
     }else if(e.hp<e.max)bar(p.x-r,p.y-r-8,2*r,2,e.hp/e.max,c);
 }

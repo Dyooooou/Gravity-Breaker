@@ -29,7 +29,7 @@ typedef struct {
     bool evo[8],charging,spent,elite,autoFire;
     float hp,max,shield,invuln,xp,time,elapsed,spawn,fire,dashTime,refill,cool,charge,orbit,shake;
     float comboTime,hit,toastTime,lastEnergy,lastDamage;
-    int combo,peak,captured,fxIndex,sounds,rerolls;
+    int combo,peak,captured,fxIndex,sounds,rerolls,squad;
     const char *toast;
     Vec p,aim,travel;
     Field field;
@@ -135,21 +135,31 @@ static Enemy *nearest(Vec p,int skip){
     }
     return best;
 }
-static Enemy *spawn(int k,bool elite){
-    static const int hp[]={19,32,42,95,35,25,55,24,4200,12000,32000};
-    static const int radius[]={12,15,16,22,14,14,16,10,43,49,56};
+static Enemy *spawnAt(int k,bool elite,Vec p){
+    static const int hp[]={19,32,42,95,35,25,55,24,26,40,48,32,4200,12000,32000};
+    static const int radius[]={12,15,16,22,14,14,16,10,13,16,19,15,43,49,56};
     for(int i=0;i<ENEMIES;i++) if(g.enemies[i].max==0){
-        Vec p;
-        do{
-            p=roll(2)?vec(60+roll(1160),roll(2)?115:620):vec(roll(2)?61:1219,112+roll(504));
-        }while(nearPoint(p,g.p,265));
         float r=radius[k]*(elite?1.45f:1);
-        float health=hp[k]*(k>=8?1:(1+.55f*g.sector+.08f*g.wave))*(elite?4:1);
+        float health=hp[k]*(k>=ARGUS?1:(1+.55f*g.sector+.08f*g.wave))*(elite?4:1);
         Enemy *e=g.enemies+i;
         *e=(Enemy){.p=clampPos(p,r),.kind=k,.hp=health,.max=health,.r=r,.fire=1,.elite=elite};
         return e;
     }
     return NULL;
+}
+static Enemy *spawn(int k,bool elite){
+    Vec p;
+    do{
+        p=roll(2)?vec(60+roll(1160),roll(2)?115:620):vec(roll(2)?61:1219,112+roll(504));
+    }while(nearPoint(p,g.p,265));
+    return spawnAt(k,elite,p);
+}
+static void escorts(Vec p,int count){
+    Vec dir=unit(sub(g.p,p)),side=vec(-dir.y,dir.x);
+    for(int j=0;j<count;j++){
+        int offset=(1+j/2)*(j%2?1:-1);
+        spawnAt(0,false,add(p,mul(side,42*offset)));
+    }
 }
 static void shoot(Vec p,Vec v,float dmg,float life,bool red,int pierce,bool seek,bool bomb){
     for(int i=0;i<SHOTS;i++) if(g.shots[i].life<=0){
@@ -255,7 +265,7 @@ static int satellites(void){return E(SYSTEM)?24:3*B(ORBIT);}
 static Vec satellite(int i){return add(g.p,polar(4*g.time+i*TAU/satellites(),83));}
 
 static void enemies(void){
-    static const int speed[]={79,58,70,46,93,74,48,147,51,65,78};
+    static const int speed[]={79,58,70,46,93,74,48,147,110,63,69,77,51,65,78};
     for(int i=0;i<ENEMIES;i++){
         Enemy *e=g.enemies+i;
         if(e->hp<=0)continue;
@@ -264,10 +274,11 @@ static void enemies(void){
         Vec d=sub(g.p,e->p),dir=unit(d),side=vec(-dir.y,dir.x);
         float dist=len(d),spd=speed[k]*(1+.08f*g.sector);
         Vec v=mul(dir,spd);
-        if(k==1||k==6||k>=8){
+        if(k==1||k==6||k==SALVO||k>=ARGUS){
             if(dist<(k==6?445:290))v=mul(side,spd);
         }
         if(k==4||k==7)v=add(v,mul(side,spd*sinf(5*e->clock+i)));
+        if(k==FLANKER&&dist>110)v=add(v,mul(side,i%2?spd:-spd));
         if(k==2||k==6){
             if(e->fire>.65f)e->aim=dir;
             else if(e->fire>0)v=vec(0,0);
@@ -277,22 +288,31 @@ static void enemies(void){
             if(k==1||k==6)shoot(e->p,mul(k==6?e->aim:dir,k==6?470:194),k==6?18:10,6,true,0,false,false);
             if(k==2)e->v=e->aim;
             if(k==3||e->elite)burst(e->p,8,145,e->clock,10,true);
-            if(k>=8){
-                int count=k==8?12:k==9?8:17;
-                burst(e->p,count,k==8?165:192,e->clock*(k==9?2:1),13,true);
-                if(k!=9)shoot(e->p,mul(dir,305),15,5,true,0,false,false);
-                if(k==10&&roll(4)==0)spawn(0,false);
+            if(k==SALVO){
+                for(int j=-1;j<=1;j++)shoot(e->p,polar(atan2f(dir.y,dir.x)+j*.24f,205),9,6,true,0,false,false);
             }
-            e->fire=k==8?1.45f:k==9?.72f:k==10?1.04f:k==1?2.45f:3;
+            if(k==MEDIC)for(int j=0;j<ENEMIES;j++){
+                Enemy *ally=g.enemies+j;
+                if(ally->kind>=MEDIC||ally->hp<=0||ally->hp>=ally->max||!nearPoint(e->p,ally->p,175))continue;
+                ally->hp=fminf(ally->max,ally->hp+12);
+                effect(e->p,sub(ally->p,e->p),.25f,2,4);
+            }
+            if(k>=ARGUS){
+                int count=k==ARGUS?12:k==HELIX?8:17;
+                burst(e->p,count,k==ARGUS?165:192,e->clock*(k==HELIX?2:1),13,true);
+                if(k!=HELIX)shoot(e->p,mul(dir,305),15,5,true,0,false,false);
+                if(k==ECLIPSE&&roll(4)==0)spawn(0,false);
+            }
+            e->fire=k==ARGUS?1.45f:k==HELIX?.72f:k==ECLIPSE?1.04f:k==1?2.45f:3;
         }
         if(e->slow>0)v=mul(v,.52f);
         Vec a=pull(e->p,g.field);
-        if(k<8&&len(a)>0)v=E(TIMELOCK)?vec(0,0):add(v,mul(a,.23f));
+        if(k<ARGUS&&len(a)>0)v=E(TIMELOCK)?vec(0,0):add(v,mul(a,.23f));
         e->p=clampPos(add(e->p,mul(v,DT)),e->r);
         for(int j=0;j<satellites();j++)if(nearPoint(satellite(j),e->p,6+e->r))e->hp-=DT*95*power();
         if(k==5&&dist<76){
             burst(e->p,8,215,0,10,true);e->hp=0;
-        }else if(dist<e->r+12)hurt(k>=8?22:12);
+        }else if(dist<e->r+12)hurt(k>=ARGUS?22:12);
     }
 }
 static void bullets(void){
@@ -338,13 +358,13 @@ static void bullets(void){
 static void clearArena(void){
     memset(g.enemies,0,sizeof g.enemies);memset(g.shots,0,sizeof g.shots);
     g.field.count=0;g.charge=0;g.captured=0;g.charging=false;g.cool=0;
-    g.dashTime=0;g.dash=dashMax();g.time=0;g.elite=false;g.spawn=.5f;
+    g.dashTime=0;g.dash=dashMax();g.time=0;g.elite=false;g.spawn=.5f;g.squad=0;
 }
 static void finishWave(void){
     clearArena();
     g.wave++;
     if(g.wave==4){
-        spawn(8+g.sector,false);toast(foes[8+g.sector]);g.sounds|=16;
+        spawn(ARGUS+g.sector,false);toast(foes[ARGUS+g.sector]);g.sounds|=16;
     }else if(g.wave==2)draft(SHOP);
     else if(g.wave==3)g.mode=EVENT;
     else draft(CHOICE);
@@ -361,7 +381,8 @@ static void deaths(void){
         if(g.hp>0)heal(.8f*B(LEECH)-.5f*B(PACT));
         if(E(PHANTOM))g.dash=dashMax();
         if(B(FRAG))burst(e->p,4,440,g.time,14*power(),false);
-        if(e->kind>=8)victory=true;
+        if(e->kind>=ARGUS)victory=true;
+        if(e->kind==SPLITTER)escorts(e->p,2);
         sparks(e->p,16,1);e->max=0;
         g.sounds|=64;
     }
@@ -408,8 +429,13 @@ static void tick(Input in){
         g.spawn-=DT;
         if(g.spawn<=0){
             int types=3+g.wave+2*g.sector;
-            spawn(roll(types<8?types:8),false);
+            spawn(roll(types<FLANKER?types:FLANKER),false);
             g.spawn=.97f-.105f*g.wave-.15f*g.sector-.14f*g.time/WAVE;
+        }
+        if(g.time>=4+12*g.squad){
+            Enemy *lead=spawn(FLANKER+(g.squad+g.wave)%4,false);
+            if(lead)escorts(lead->p,2+g.sector);
+            g.squad++;
         }
         if(g.wave==1&&g.time>=32&&!g.elite){spawn(3,true);g.elite=true;toast("ELITE  /  Bastion");}
     }

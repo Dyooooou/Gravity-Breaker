@@ -12,7 +12,9 @@ TRAITS = ("110 HP   /   Double dash", "160 HP   /   30 shield", "90 HP   /   +35
 GUNS = ("Pulse", "Scatter", "Lance", "Vortex", "Nova")
 GUNINFO = ("Automatic", "5-shot spread", "Piercing", "Homing", "Explosive")
 ZONES = ("Aruna Orbit", "Nadir Belt", "Umbra Core")
-FOES = ("Drone", "Gunner", "Ram", "Bastion", "Weaver", "Mine", "Sniper", "Wisp", "Argus", "Helix", "Eclipse")
+FLANKER, SALVO, SPLITTER, MEDIC, ARGUS, HELIX, ECLIPSE = range(8, 15)
+FOES = ("Drone", "Gunner", "Ram", "Bastion", "Weaver", "Mine", "Sniper", "Wisp",
+        "Flanker", "Salvo", "Splitter", "Medic", "Argus", "Helix", "Eclipse")
 LOCKS = (0, 1, 3, 0, 0, 1, 2, 3)
 
 BUFFS = (

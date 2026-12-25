@@ -88,13 +88,15 @@ def enemy(screen, e, t, offset):
     p, r, k = e.p+offset, e.radius, e.kind
     color = PALE if e.flash > 0 else GOLD if e.elite else ORANGE if k in (1, 6) else VIOLET if k in (4, 7) else RED
     angle = t if k%2 == 0 else -t
-    sides = 3+k%5
+    if e.flash <= 0 and not e.elite and c.FLANKER <= k < c.ARGUS:
+        color = ("#ff69ca", GOLD, BLUE, "#65f7b0")[k-c.FLANKER]
+    sides = 3+(k-4 if k >= c.ARGUS else k)%5
     if k in (2, 6) and e.fire < .65:
         pg.draw.line(screen, RED, xy(p), xy(p+e.aim*1100), 2)
     glow(screen, p, r*2, color)
     if k == 5:
         pg.draw.circle(screen, "#85324b", xy(p), 76, 1)
-    if e.elite or k >= 8:
+    if e.elite or k >= c.ARGUS:
         for j in range(4):
             arc(screen, GOLD, p, r+9, angle+j*pi/2, 1, 3)
         pg.draw.circle(screen, color, xy(p), r+3, 1)
@@ -108,9 +110,22 @@ def enemy(screen, e, t, offset):
         points.append(p+polar(a, r*.7))
     poly(screen, INK, points)
     poly(screen, color, points, 2)
-    pg.draw.circle(screen, color, xy(p), r*.29)
-    pg.draw.circle(screen, PALE, xy(p), r*.13)
-    if k >= 8:
+    if k == c.MEDIC:
+        for axis in (6, 6j):
+            pg.draw.line(screen, color, xy(p-axis), xy(p+axis), 4)
+    elif k == c.SPLITTER:
+        for j in (-1, 1):
+            pg.draw.circle(screen, color, xy(p+polar(angle, j*5)), 3.5)
+    elif k == c.SALVO:
+        for j in (-1, 0, 1):
+            pg.draw.circle(screen, color, xy(p+polar(angle+j*tau/3, 5)), 2.5)
+    elif k == c.FLANKER:
+        for j in (-1, 1):
+            pg.draw.line(screen, color, xy(p+polar(angle, 5)), xy(p+polar(angle+j*2.3, 6)), 3)
+    else:
+        pg.draw.circle(screen, color, xy(p), r*.29)
+        pg.draw.circle(screen, PALE, xy(p), r*.13)
+    if k >= c.ARGUS:
         for j in range(6):
             arc(screen, PALE, p, r*.51, j*pi/3-angle*1.57, .68, 3)
     elif e.hp < e.maximum:
