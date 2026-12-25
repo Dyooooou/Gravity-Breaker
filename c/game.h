@@ -10,6 +10,9 @@
 #define FX 640
 #define DT (1.f/60)
 #define WAVE 75
+#define MIDBOSS 5
+#define LOCK_TIME .65f
+#define LANCE_SPEED 460
 #define TAU (2*PI)
 enum {HOME,LOADOUT,PLAY,CHOICE,SHOP,EVENT,PAUSE,CODEX,LAB,REPORT,LOST,WON};
 typedef struct {int best,kills; uint64_t seen; unsigned evolutions;} Profile;
@@ -17,10 +20,10 @@ typedef struct {bool rk4,fine,simpson; int n;} Settings;
 typedef struct {
     Vec p,v,aim;
     float hp,max,r,clock,fire,flash,slow;
-    int kind;
+    int kind,volley;
     bool elite;
 } Enemy;
-typedef struct {Motion m; float life,dmg,r; int pierce,last; bool red,seek,bomb;} Bullet;
+typedef struct {Motion m; float life,dmg,r; int pierce,last; bool red,seek,bomb; Vec anchor;} Bullet;
 typedef struct {Vec p,v; float life,max,size; int type;} Effect;
 typedef struct {Vec dir,mouse; bool shoot,hold,dash;} Input;
 typedef struct {
@@ -31,7 +34,7 @@ typedef struct {
     float comboTime,hit,toastTime,lastEnergy,lastDamage;
     int combo,peak,captured,fxIndex,sounds,rerolls,squad;
     const char *toast;
-    Vec p,aim,travel;
+    Vec p,aim,travel,velocity;
     Field field;
     Enemy enemies[ENEMIES];
     Bullet shots[SHOTS];
@@ -136,13 +139,13 @@ static Enemy *nearest(Vec p,int skip){
     return best;
 }
 static Enemy *spawnAt(int k,bool elite,Vec p){
-    static const int hp[]={19,32,42,95,35,25,55,24,26,40,48,32,4200,12000,32000};
-    static const int radius[]={12,15,16,22,14,14,16,10,13,16,19,15,43,49,56};
+    static const int hp[]={19,32,42,95,35,25,55,24,26,40,48,32,4200,12000,32000,2100,6800,18000};
+    static const int radius[]={12,15,16,22,14,14,16,10,13,16,19,15,43,49,56,40,45,51};
     for(int i=0;i<ENEMIES;i++) if(g.enemies[i].max==0){
         float r=radius[k]*(elite?1.45f:1);
         float health=hp[k]*(k>=ARGUS?1:(1+.55f*g.sector+.08f*g.wave))*(elite?4:1);
         Enemy *e=g.enemies+i;
-        *e=(Enemy){.p=clampPos(p,r),.kind=k,.hp=health,.max=health,.r=r,.fire=1,.elite=elite};
+        *e=(Enemy){.p=clampPos(p,r),.kind=k,.hp=health,.max=health,.r=r,.fire=k==PULSAR?2:1,.elite=elite};
         return e;
     }
     return NULL;
@@ -161,11 +164,12 @@ static void escorts(Vec p,int count){
         spawnAt(0,false,add(p,mul(side,42*offset)));
     }
 }
-static void shoot(Vec p,Vec v,float dmg,float life,bool red,int pierce,bool seek,bool bomb){
+static Bullet *shoot(Vec p,Vec v,float dmg,float life,bool red,int pierce,bool seek,bool bomb){
     for(int i=0;i<SHOTS;i++) if(g.shots[i].life<=0){
-        g.shots[i]=(Bullet){{p,v},life,dmg,bomb?7:red?5:4,pierce,-1,red,seek,bomb};
-        return;
+        g.shots[i]=(Bullet){{p,v},life,dmg,bomb?7:red?5:4,pierce,-1,red,seek,bomb,{0,0}};
+        return g.shots+i;
     }
+    return NULL;
 }
 static void burst(Vec p,int n,float speed,float angle,float dmg,bool red){
     for(int i=0;i<n;i++) shoot(p,polar(angle+TAU*i/n,speed),dmg,red?6:1.7f,red,0,false,false);
@@ -226,6 +230,7 @@ static void gravity(Input in){
     if(!in.hold||g.charge>=2)release();
 }
 static void pilot(Input in){
+    Vec previous=g.p;
     g.invuln-=DT;g.fire-=DT;g.cool-=DT;g.refill-=DT;g.orbit-=DT;
     if(g.dash<dashMax()&&g.refill<=0){g.dash++;g.refill=1.65f*powf(.85f,B(CLOCK));}
     heal(.6f*B(HEAL)*DT);
@@ -245,6 +250,7 @@ static void pilot(Input in){
         if(B(TRAIL))blast(g.p,35,15*B(TRAIL)*power());
     }else if(len(in.dir)>.1f)g.p=add(g.p,mul(unit(in.dir),DT*242*(1+.12f*B(SPEED))*(B(FURY)?.75f:1)));
     g.p=clampPos(g.p,14);
+    g.velocity=mul(sub(g.p,previous),1/DT);
     gravity(in);
     if(g.fire<=0&&(in.shoot||(g.autoFire&&target))){
         static const float period[]={.155f,.49f,.62f,.24f,.68f};
@@ -264,18 +270,67 @@ static void pilot(Input in){
 static int satellites(void){return E(SYSTEM)?24:3*B(ORBIT);}
 static Vec satellite(int i){return add(g.p,polar(4*g.time+i*TAU/satellites(),83));}
 
+// Bisect flight time to the player's projected position, including the lock delay.
+static Vec intercept(Vec origin,Vec player,Vec velocity){
+    if(len(velocity)>360)velocity=mul(unit(velocity),360);
+    float lo=0,hi=4;
+    for(int i=0;i<12;i++){
+        float t=(lo+hi)/2;
+        Vec target=clampPos(add(player,mul(velocity,LOCK_TIME+t)),14);
+        if(len(sub(target,origin))>LANCE_SPEED*t)lo=t;else hi=t;
+    }
+    return clampPos(add(player,mul(velocity,LOCK_TIME+hi)),14);
+}
+static float wallCharge(int volley){return volley%2?1.5f:2;}
+static Vec wallPoint(Enemy e,int j){
+    return e.volley%2?vec(40+24*j,e.aim.y):vec(e.aim.x,94+24*j);
+}
+static void midbossAttack(Enemy *e){
+    if(e->kind==KEPLER){
+        for(int j=0;j<14;j++){
+            Bullet *b=shoot(e->p,polar(e->clock+j*TAU/14,430),11,2.66f,true,0,false,false);
+            if(b)b->anchor=e->p;
+        }
+        e->fire=1.8f;
+    }else if(e->kind==VESPER){
+        Vec d=sub(e->aim,e->p);
+        for(int j=-3;j<=3;j++)shoot(e->p,polar(atan2f(d.y,d.x)+j*.14f,LANCE_SPEED),14,4,true,0,false,false);
+        e->fire=1.55f;
+    }else{
+        float speed=130+10*energy(wallCharge(e->volley),cfg.n,cfg.simpson);
+        for(int j=0;j<(e->volley%2?51:24);j++){
+            Vec p=wallPoint(*e,j);
+            if(!nearPoint(p,e->aim,72))shoot(p,mul(e->v,speed),13,5,true,0,false,false);
+        }
+        e->fire=wallCharge(++e->volley);
+    }
+}
 static void enemies(void){
-    static const int speed[]={79,58,70,46,93,74,48,147,110,63,69,77,51,65,78};
+    static const int speed[]={79,58,70,46,93,74,48,147,110,63,69,77,51,65,78,95,92,75};
     for(int i=0;i<ENEMIES;i++){
         Enemy *e=g.enemies+i;
         if(e->hp<=0)continue;
         int k=e->kind;
+        float previousFire=e->fire;
         e->clock+=DT;e->flash-=DT;e->slow-=DT;e->fire-=DT;
         Vec d=sub(g.p,e->p),dir=unit(d),side=vec(-dir.y,dir.x);
         float dist=len(d),spd=speed[k]*(1+.08f*g.sector);
         Vec v=mul(dir,spd);
         if(k==1||k==6||k==SALVO||k>=ARGUS){
-            if(dist<(k==6?445:290))v=mul(side,spd);
+            if(dist<(k==6?445:k==KEPLER?210:290))v=mul(side,spd);
+        }
+        if(k==VESPER&&e->fire<=LOCK_TIME){
+            if(previousFire>LOCK_TIME)e->aim=intercept(e->p,g.p,g.velocity);
+            v=vec(0,0);
+        }
+        if(k==PULSAR&&e->fire<=1&&previousFire>1){
+            if(e->volley%2){
+                e->aim=vec(g.p.x+(g.p.x<640?140:-140),g.p.y<369?644:94);
+                e->v=vec(0,g.p.y<369?-1:1);
+            }else{
+                e->aim=vec(g.p.x<640?1240:40,g.p.y+(g.p.y<369?140:-140));
+                e->v=vec(g.p.x<640?-1:1,0);
+            }
         }
         if(k==4||k==7)v=add(v,mul(side,spd*sinf(5*e->clock+i)));
         if(k==FLANKER&&dist>110)v=add(v,mul(side,i%2?spd:-spd));
@@ -297,13 +352,14 @@ static void enemies(void){
                 ally->hp=fminf(ally->max,ally->hp+12);
                 effect(e->p,sub(ally->p,e->p),.25f,2,4);
             }
-            if(k>=ARGUS){
+            if(k>=KEPLER)midbossAttack(e);
+            else if(k>=ARGUS){
                 int count=k==ARGUS?12:k==HELIX?8:17;
                 burst(e->p,count,k==ARGUS?165:192,e->clock*(k==HELIX?2:1),13,true);
                 if(k!=HELIX)shoot(e->p,mul(dir,305),15,5,true,0,false,false);
                 if(k==ECLIPSE&&roll(4)==0)spawn(0,false);
             }
-            e->fire=k==ARGUS?1.45f:k==HELIX?.72f:k==ECLIPSE?1.04f:k==1?2.45f:3;
+            if(k<KEPLER)e->fire=k==ARGUS?1.45f:k==HELIX?.72f:k==ECLIPSE?1.04f:k==1?2.45f:3;
         }
         if(e->slow>0)v=mul(v,.52f);
         Vec a=pull(e->p,g.field);
@@ -328,8 +384,10 @@ static void bullets(void){
         bool inside=len(pull(p,g.field))>0;
         if(b->red&&B(HORIZON)&&inside){b->life=0;g.captured++;continue;}
         int n=(cfg.fine?2:1)*(inside&&B(ADAPT)?2:1);
+        Field field=g.field;
+        if(b->red&&b->anchor.x&&!inside)field=(Field){.center={b->anchor},.count=1,.radius=2000,.k=1.44f};
         for(int step=0;step<n&&b->life>0;step++){
-            b->m=integrate(b->m,g.field,DT/n,cfg.rk4||B(PRECISION));
+            b->m=integrate(b->m,field,DT/n,cfg.rk4||B(PRECISION));
             p=b->m.p;
             if(p.x<20||p.x>1260||p.y<75||p.y>665){b->life=0;break;}
             if(b->red){
@@ -365,8 +423,11 @@ static void finishWave(void){
     g.wave++;
     if(g.wave==4){
         spawn(ARGUS+g.sector,false);toast(foes[ARGUS+g.sector]);g.sounds|=16;
-    }else if(g.wave==2)draft(SHOP);
-    else if(g.wave==3)g.mode=EVENT;
+    }else if(g.wave==2){
+        g.wave=MIDBOSS;
+        spawnAt(KEPLER+g.sector,false,vec(g.p.x<640?900:380,369));
+        toast(bossHints[g.sector]);g.sounds|=16;
+    }else if(g.wave==3)g.mode=EVENT;
     else draft(CHOICE);
 }
 static void deaths(void){
@@ -389,6 +450,7 @@ static void deaths(void){
     if(g.hp<=0){g.mode=LOST;return;}
     if(victory){
         clearArena();
+        if(g.wave==MIDBOSS){g.wave=2;draft(SHOP);g.sounds|=16;return;}
         if(profile.best<g.sector+1)profile.best=g.sector+1;
         g.mode=g.sector==2?WON:REPORT;g.sounds|=16;return;
     }

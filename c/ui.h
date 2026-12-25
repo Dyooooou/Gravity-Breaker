@@ -79,7 +79,7 @@ static void home(void){
     tag("ARUNA    /    ORBITAL DEFENSE",132,78,19,cyan);
     txt(display,"GRAVITY",68,126,119,pale);
     txt(display,"BREAKER",68,223,119,orange);
-    title("Bend gravity. Defeat the three guardians.",81,373,26,pale);
+    title("Bend gravity. Defeat all six bosses.",81,373,26,pale);
     tag("ARENA ROGUELIKE    /    1 PLAYER",83,416,18,muted);
     ship(vec(765,508+7*sinf(now)),unit(vec(.86f,-.5f)),2.45f,0);
     ship(vec(656,509+7*sinf(now+.85f)),unit(vec(.86f,-.5f)),.94f,1);

@@ -80,7 +80,7 @@ class UI:
         self.label("ARUNA    /    ORBITAL DEFENSE", 132, 78, 19, CYAN)
         self.label("GRAVITY", 68, 144, 116, PALE, "display")
         self.label("BREAKER", 68, 241, 116, ORANGE, "display")
-        self.label("Bend gravity. Defeat the three guardians.", 81, 373, 27, PALE, "bold")
+        self.label("Bend gravity. Defeat all six bosses.", 81, 373, 27, PALE, "bold")
         self.label("ARENA ROGUELIKE    /    1 PLAYER", 83, 416, 18, MUTED)
         for i, (p, scale) in enumerate(((765+508j, 2.45), (656+509j, .94), (735+595j, 1.13))):
             ship(self.s, p+7j*math.sin(self.now+i), unit(.86-.5j), scale, i, self.now)

@@ -5,7 +5,7 @@ from random import Random
 import pygame as pg
 
 import content as c
-from game import polar, unit, WAVE
+from game import polar, unit, wall_points, LOCK_TIME, WAVE
 
 INK, PANEL, PALE, MUTED, LINE = "#070b17", "#0f1729", "#f2f5f8", "#9ab0c8", "#32445d"
 CYAN, ORANGE, GOLD, RED, VIOLET, BLUE = "#5ef9e1", "#ff854b", "#ffd266", "#ff516a", "#b68eff", "#71b1ff"
@@ -90,9 +90,33 @@ def enemy(screen, e, t, offset):
     angle = t if k%2 == 0 else -t
     if e.flash <= 0 and not e.elite and c.FLANKER <= k < c.ARGUS:
         color = ("#ff69ca", GOLD, BLUE, "#65f7b0")[k-c.FLANKER]
+    if e.flash <= 0 and k >= c.KEPLER:
+        color = (ORANGE, VIOLET, BLUE)[k-c.KEPLER]
     sides = 3+(k-4 if k >= c.ARGUS else k)%5
     if k in (2, 6) and e.fire < .65:
         pg.draw.line(screen, RED, xy(p), xy(p+e.aim*1100), 2)
+    if k == c.KEPLER and e.fire < .75:
+        for j in range(14):
+            point = p+polar(e.clock+e.fire+j*tau/14, r+16+32*e.fire)
+            pg.draw.circle(screen, ORANGE, xy(point), 5, 2)
+    if k == c.VESPER and e.fire <= LOCK_TIME:
+        aim = e.aim+offset
+        for j in range(-3, 4):
+            tip = p+(aim-p)*polar(j*.14)
+            pg.draw.line(screen, "#715ba3" if j else RED, xy(p), xy(tip), 1 if j else 2)
+        pg.draw.circle(screen, RED, xy(aim), 14+32*e.fire, 2)
+        for j in range(4):
+            pg.draw.line(screen, PALE, xy(aim+polar(j*pi/2, 9)), xy(aim+polar(j*pi/2, 22)), 3)
+    if k == c.PULSAR and e.fire <= 1:
+        for point in wall_points(e):
+            if abs(point-e.aim) >= 72:
+                point += offset
+                pg.draw.circle(screen, RED, xy(point), 8, 2)
+                pg.draw.line(screen, RED, xy(point), xy(point+e.v*(10+34*(1-e.fire))), 2)
+        for j in (-1, 1):
+            edge = e.aim+offset+e.v*55j*j
+            pg.draw.line(screen, "#266569", xy(edge), xy(edge+e.v*1400), 1)
+            pg.draw.line(screen, CYAN, xy(edge), xy(edge+e.v*90), 3)
     glow(screen, p, r*2, color)
     if k == 5:
         pg.draw.circle(screen, "#85324b", xy(p), 76, 1)

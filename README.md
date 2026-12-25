@@ -106,12 +106,22 @@ The trapezoidal rule overestimates energy because the power curve is convex. Sim
 
 ### Module 7 — Bullet position and velocity
 
-Inside a single well, the state y = (r, v) has derivative f(y) = (v, k(c − r)). Position r and center c are in pixels, velocity v is in pixels per second, and the default pull coefficient is k = 16 s⁻². Outside the well, acceleration is zero. Overlapping wells add their accelerations. The game updates position and velocity before testing for collisions.
+Inside a single well, the state y = (r, v) has derivative f(y) = (v, k(c − r)). Position r and center c are in pixels, velocity v is in pixels per second, and the default pull coefficient is k = 16 s⁻². Outside the well, ordinary bullets move at constant velocity. Overlapping wells add their accelerations. The game updates position and velocity before testing for collisions.
 
 - Explicit Euler uses the initial slope. RK4 averages four slopes with weights 1, 2, 2, 1 divided by 6.
 - In the Lab, press R to switch solvers and H to change the step. Precision Core locks in RK4. Adaptive Clock halves the step when a bullet experiences gravitational pull.
 - Compare the Euler rows for x₀ = 50 px, v₀ = 0, c = 0 and a final time of 1 s. With x(t) = 50 cos(4t) as the reference, the position error drops from about 4.9053 px at 60 steps to 2.3116 px at 120 steps.
 - The `us/run` column shows the mean time in microseconds for one trajectory over 256 runs. It updates every second and depends on your computer. The tables use fixed inputs without buffs. The buttons below them change combat settings.
+
+### How the midbosses use numerical methods
+
+Each sector has a midboss after wave two. The [C](c/game.h) and [Python](py/game.py) combat loops use the same attack rules.
+
+| Sector and boss | Calculation | How to dodge |
+|---|---|---|
+| Aruna Orbit · Kepler | Euler or RK4 integrates 14 shots with acceleration 1.44(c − r), where c is their launch point. Without interference, they turn back after about 1.31 seconds. Your gravity well takes priority while it pulls a shot. | Slip between the orange markers. Watch for the same shots returning to where Kepler fired them. |
+| Nadir Belt · Vesper | Bisection solves distance to the predicted target = 460t for flight time t. Twelve iterations narrow the 0–4 second bracket to under 1 ms. The prediction includes a 0.65 second warning, limits player speed to 360 px/s, and respects arena walls. | Change direction after the crosshair locks. The seven-shot fan stays aimed at the marked point. |
+| Umbra Core · Pulsar | The Lab's trapezoidal or Simpson settings integrate a 2 s or 1.5 s charge. Wall speed is 130 + 10E px/s. Simpson gives 450 px/s across the arena and 317.5 px/s vertically. Player energy buffs do not affect Pulsar. | A one-second warning marks the incoming wall in red. Move between the cyan lines or dash through the wall. |
 
 ## 4. Synergies and evolutions
 
@@ -144,7 +154,7 @@ Reinforcements arrive four seconds into each wave and every 12 seconds after tha
 | Medic | Green cross | Restores up to 12 HP to nearby wounded enemies. Take it out first. |
 
 1. Finish the first wave for an extra buff choice.
-2. An elite Bastion appears 32 seconds into wave two. After the wave, buy one card from the orbital shop or press Esc to skip it.
+2. An elite Bastion appears 32 seconds into wave two. Defeat the midboss after the wave to open the orbital shop. Buy one card or press Esc to skip it.
 3. After wave three, use the emergency pod to restore 45 HP, trade 20 HP for a buff choice, or take 50 credits.
 4. Defeat the guardian after wave four. Entering the next sector restores up to 45 HP and grants another buff choice. Defeat the third guardian to win.
 
@@ -161,7 +171,7 @@ Running out of HP or closing the game ends your run. Levels, credits, and buffs 
 - **3 pilots.** Vega has 110 HP and two dashes. Atlas has 160 HP and 30 shield points. Nyx has 90 HP and a 35% fire rate bonus.
 - **5 weapons.** Pulse fires continuously, Scatter fires five bullets per shot, Lance pierces targets, Vortex homes in, and Nova deals area damage.
 - **12 regular enemies.** Alongside the four squad leaders, Drone pursues, Gunner keeps its distance, Ram charges, Bastion fires in a ring, Weaver zigzags, Mine explodes at close range, Sniper marks its line of fire, and Wisp gives chase at high speed.
-- **3 bosses, 40 buffs, 8 evolutions, and 4 numerical methods across 2 modules.** A successful run targets 15–20 minutes of active play, excluding pauses and card selection.
+- **6 bosses, 40 buffs, 8 evolutions, and 5 numerical methods.** Each sector has one midboss and one guardian. A successful run targets 15–20 minutes of active play, excluding pauses and card selection.
 
 ## Run locally
 
@@ -200,7 +210,7 @@ After changing Python sources, run `.\web\build.ps1 -PythonOnly` to refresh the 
 
 ### Verification and layout
 
-The numerical tests compare the solvers against hand calculations and analytical results. Gameplay tests cover bullet and energy settings, card selection, evolutions, shops, defeat, and full campaigns with seeds 143–145. The bot uses Vega and Pulse. C uses single precision for motion and Python uses double precision, so runs can diverge.
+The numerical tests compare the solvers against hand calculations and analytical results. Gameplay tests cover returning shots, intercept timing, wall speeds and gaps, boss progression, bullet and energy settings, card selection, evolutions, shops, defeat, and full campaigns with seeds 143–145. The bot uses Vega and Pulse. C uses single precision for motion and Python uses double precision, so runs can diverge.
 
 | Component | C | Python |
 |---|---|---|

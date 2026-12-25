@@ -117,9 +117,36 @@ static void enemyArt(Enemy e){
         if(k==SALVO)c=gold;
         if(k==SPLITTER)c=blue;
         if(k==MEDIC)c=(Color){101,247,176,255};
+        if(k==KEPLER)c=orange;
+        if(k==VESPER)c=violet;
+        if(k==PULSAR)c=blue;
     }
     int sides=3+(k>=ARGUS?k-4:k)%5;
     if((k==2||k==6)&&e.fire<.65f)stroke(p,add(p,mul(e.aim,1100)),2,Fade(red,.55f));
+    if(k==KEPLER&&e.fire<.75f){
+        for(int j=0;j<14;j++)ring(add(p,polar(e.clock+e.fire+j*TAU/14,r+16+32*e.fire)),5,2,orange);
+    }
+    if(k==VESPER&&e.fire<=LOCK_TIME){
+        Vec d=sub(e.aim,p);
+        for(int j=-3;j<=3;j++)stroke(p,add(p,polar(atan2f(d.y,d.x)+j*.14f,len(d))),j?1:2,j?Fade(violet,.5f):red);
+        ring(e.aim,14+32*e.fire,2,red);
+        for(int j=0;j<4;j++)stroke(add(e.aim,polar(j*PI/2,9)),add(e.aim,polar(j*PI/2,22)),3,pale);
+    }
+    if(k==PULSAR&&e.fire<=1){
+        for(int j=0;j<(e.volley%2?51:24);j++){
+            Vec point=wallPoint(e,j);
+            if(!nearPoint(point,e.aim,72)){
+                ring(point,8,2,red);
+                stroke(point,add(point,mul(e.v,10+34*(1-e.fire))),2,red);
+            }
+        }
+        Vec side=vec(-e.v.y,e.v.x);
+        for(int j=-1;j<=1;j+=2){
+            Vec edge=add(e.aim,mul(side,j*55));
+            stroke(edge,add(edge,mul(e.v,90)),3,cyan);
+            stroke(edge,add(edge,mul(e.v,1400)),1,Fade(cyan,.4f));
+        }
+    }
     glow(p,r*2,c,.22f);
     if(e.elite||k>=ARGUS){
         for(int j=0;j<4;j++)segment(p,r+9,90*j+a*55,57,3,gold);

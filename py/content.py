@@ -12,9 +12,10 @@ TRAITS = ("110 HP   /   Double dash", "160 HP   /   30 shield", "90 HP   /   +35
 GUNS = ("Pulse", "Scatter", "Lance", "Vortex", "Nova")
 GUNINFO = ("Automatic", "5-shot spread", "Piercing", "Homing", "Explosive")
 ZONES = ("Aruna Orbit", "Nadir Belt", "Umbra Core")
-FLANKER, SALVO, SPLITTER, MEDIC, ARGUS, HELIX, ECLIPSE = range(8, 15)
+FLANKER, SALVO, SPLITTER, MEDIC, ARGUS, HELIX, ECLIPSE, KEPLER, VESPER, PULSAR = range(8, 18)
 FOES = ("Drone", "Gunner", "Ram", "Bastion", "Weaver", "Mine", "Sniper", "Wisp",
-        "Flanker", "Salvo", "Splitter", "Medic", "Argus", "Helix", "Eclipse")
+        "Flanker", "Salvo", "Splitter", "Medic", "Argus", "Helix", "Eclipse", "Kepler", "Vesper", "Pulsar")
+BOSS_HINTS = ("Kepler  /  Dodge the returning rings", "Vesper  /  Turn after target lock", "Pulsar  /  Fly through the marked gap")
 LOCKS = (0, 1, 3, 0, 0, 1, 2, 3)
 
 BUFFS = (

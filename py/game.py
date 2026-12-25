@@ -8,6 +8,9 @@ from numeric import Field, energy
 
 DT = 1 / 60
 WAVE = 75
+MIDBOSS = 5
+LOCK_TIME = .65
+LANCE_SPEED = 460
 HOME, LOADOUT, PLAY, CHOICE, SHOP, EVENT, PAUSE, CODEX, LAB, REPORT, LOST, WON = range(12)
 
 
@@ -65,6 +68,7 @@ class Enemy:
     slow: float = 0
     aim: complex = 0j
     v: complex = 0j
+    volley: int = 0
 
 
 @dataclass
@@ -78,6 +82,7 @@ class Bullet:
     seek: bool = False
     bomb: bool = False
     last: Enemy | None = None
+    spring: Field | None = None
 
     @property
     def radius(self):
@@ -94,6 +99,31 @@ def unit(v):
 
 def clamp(p, r=0):
     return complex(max(28+r, min(1252-r, p.real)), max(82+r, min(656-r, p.imag)))
+
+
+def intercept(origin, player, velocity):
+    """Bisect flight time to the projected player position, including the lock delay."""
+    if abs(velocity) > 360:
+        velocity = unit(velocity)*360
+    lo, hi = 0, 4
+    for _ in range(12):
+        t = (lo+hi)/2
+        target = clamp(player+velocity*(LOCK_TIME+t), 14)
+        if abs(target-origin) > LANCE_SPEED*t:
+            lo = t
+        else:
+            hi = t
+    return clamp(player+velocity*(LOCK_TIME+hi), 14)
+
+
+def wall_charge(volley):
+    return 1.5 if volley%2 else 2
+
+
+def wall_points(e):
+    if e.volley%2:
+        return (complex(40+24*j, e.aim.imag) for j in range(51))
+    return (complex(e.aim.real, 94+24*j) for j in range(24))
 
 
 def price(i):
@@ -119,7 +149,7 @@ class Game:
         self.p, self.aim = 640+368j, 1+0j
         self.hp = self.maximum = (110, 160, 90)[hero]
         self.shield, self.dash = self.shield_max(), self.dash_max()
-        self.travel = 0j
+        self.travel = self.velocity = 0j
         self.field = Field()
         self.spent = self.elite = self.auto = False
         self.time = self.elapsed = self.spawn_timer = self.refill = self.dash_time = 0
@@ -268,11 +298,13 @@ class Game:
                 p = complex(61 if self.roll(2) else 1219, 112+self.roll(504))
             if abs(p-self.p) < 265:
                 p = None
-        r = (12, 15, 16, 22, 14, 14, 16, 10, 13, 16, 19, 15, 43, 49, 56)[k] * (1.45 if elite else 1)
-        hp = (19, 32, 42, 95, 35, 25, 55, 24, 26, 40, 48, 32, 4200, 12000, 32000)[k]
+        r = (12, 15, 16, 22, 14, 14, 16, 10, 13, 16, 19, 15, 43, 49, 56, 40, 45, 51)[k] * (1.45 if elite else 1)
+        hp = (19, 32, 42, 95, 35, 25, 55, 24, 26, 40, 48, 32, 4200, 12000, 32000, 2100, 6800, 18000)[k]
         hp *= (1 if k >= c.ARGUS else 1+.55*self.sector+.08*self.wave) * (4 if elite else 1)
         slot = next((i for i, e in enumerate(self.enemies) if i != e.slot), len(self.enemies))
         enemy = Enemy(k, slot, clamp(p, r), hp, hp, r, elite)
+        if k == c.PULSAR:
+            enemy.fire = wall_charge(0)
         self.enemies.insert(slot, enemy)
         return enemy
 
@@ -285,6 +317,7 @@ class Game:
     def shoot(self, *args):
         if len(self.shots) < 768:
             self.shots.append(Bullet(*args))
+            return self.shots[-1]
 
     def burst(self, p, n, speed, angle, damage, red):
         for i in range(n):
@@ -358,6 +391,7 @@ class Game:
             self.release()
 
     def pilot(self, action):
+        previous = self.p
         b = self.stack
         self.invuln -= DT
         self.fire -= DT
@@ -391,6 +425,7 @@ class Game:
         elif action.direction:
             self.p += unit(action.direction)*DT*242*(1+.12*b[c.SPEED])*(.75 if b[c.FURY] else 1)
         self.p = clamp(self.p, 14)
+        self.velocity = (self.p-previous)/DT
         self.gravity(action)
         if self.fire <= 0 and (action.shoot or target):
             gun = self.gun
@@ -412,6 +447,27 @@ class Game:
         count = 24 if self.evo[c.SYSTEM] else 3*self.stack[c.ORBIT]
         return [self.p+polar(4*self.time+i*tau/count, 83) for i in range(count)]
 
+    def midboss_attack(self, e):
+        if e.kind == c.KEPLER:
+            spring = Field([e.p], 2000, 1.44)
+            for j in range(14):
+                shot = self.shoot(e.p, polar(e.clock+j*tau/14, 430), 11, 2.66, True)
+                if shot:
+                    shot.spring = spring
+            e.fire = 1.8
+        elif e.kind == c.VESPER:
+            direction = unit(e.aim-e.p)
+            for j in range(-3, 4):
+                self.shoot(e.p, direction*polar(j*.14, LANCE_SPEED), 14, 4, True)
+            e.fire = 1.55
+        else:
+            speed = 130+10*energy(wall_charge(e.volley), self.cfg.n, self.cfg.simpson)
+            for p in wall_points(e):
+                if abs(p-e.aim) >= 72:
+                    self.shoot(p, e.v*speed, 13, 5, True)
+            e.volley += 1
+            e.fire = wall_charge(e.volley)
+
     def move_enemies(self):
         sats = self.satellites()
         for e in self.enemies.copy():
@@ -421,13 +477,25 @@ class Game:
             e.clock += DT
             e.flash -= DT
             e.slow -= DT
+            previous_fire = e.fire
             e.fire -= DT
             dist = abs(self.p-e.p)
             direction = unit(self.p-e.p)
-            speed = (79, 58, 70, 46, 93, 74, 48, 147, 110, 63, 69, 77, 51, 65, 78)[k]*(1+.08*self.sector)
+            speed = (79, 58, 70, 46, 93, 74, 48, 147, 110, 63, 69, 77, 51, 65, 78, 95, 92, 75)[k]*(1+.08*self.sector)
             v = direction*speed
-            if (k in (1, 6, c.SALVO) or k >= c.ARGUS) and dist < (445 if k == 6 else 290):
+            if (k in (1, 6, c.SALVO) or k >= c.ARGUS) and dist < (445 if k == 6 else 210 if k == c.KEPLER else 290):
                 v *= 1j
+            if k == c.VESPER and e.fire <= LOCK_TIME:
+                if previous_fire > LOCK_TIME:
+                    e.aim = intercept(e.p, self.p, self.velocity)
+                v = 0j
+            if k == c.PULSAR and e.fire <= 1 < previous_fire:
+                if e.volley%2:
+                    e.aim = complex(self.p.real+(140 if self.p.real < 640 else -140), 644 if self.p.imag < 369 else 94)
+                    e.v = -1j if self.p.imag < 369 else 1j
+                else:
+                    e.aim = complex(1240 if self.p.real < 640 else 40, self.p.imag+(140 if self.p.imag < 369 else -140))
+                    e.v = -1 if self.p.real < 640 else 1
             if k in (4, 7):
                 v += direction*1j*speed*sin(5*e.clock+e.slot)
             if k == c.FLANKER and dist > 110:
@@ -454,13 +522,16 @@ class Game:
                         if ally.kind < c.MEDIC and 0 < ally.hp < ally.maximum and abs(ally.p-e.p) < 175:
                             ally.hp = min(ally.maximum, ally.hp+12)
                             self.effect(e.p, ally.p-e.p, .25, 2, 4)
-                if k >= c.ARGUS:
+                if k >= c.KEPLER:
+                    self.midboss_attack(e)
+                elif k >= c.ARGUS:
                     self.burst(e.p, (12, 8, 17)[k-c.ARGUS], 165 if k == c.ARGUS else 192, e.clock*(2 if k == c.HELIX else 1), 13, True)
                     if k != c.HELIX:
                         self.shoot(e.p, direction*305, 15, 5, True)
                     if k == c.ECLIPSE and self.roll(4) == 0:
                         self.spawn(0)
-                e.fire = {c.ARGUS: 1.45, c.HELIX: .72, c.ECLIPSE: 1.04, 1: 2.45}.get(k, 3)
+                if k < c.KEPLER:
+                    e.fire = {c.ARGUS: 1.45, c.HELIX: .72, c.ECLIPSE: 1.04, 1: 2.45}.get(k, 3)
             if e.slow > 0:
                 v *= .52
             a = self.field.pull(e.p)
@@ -511,10 +582,11 @@ class Game:
                 shot.life = 0
                 continue
             n = (2 if self.cfg.fine else 1) * (2 if inside and b[c.ADAPT] else 1)
+            field = shot.spring if shot.red and shot.spring and not inside else self.field
             for _ in range(n):
                 if shot.life <= 0:
                     break
-                shot.p, shot.v = self.field.integrate(shot.p, shot.v, DT/n, self.cfg.rk4 or b[c.PRECISION])
+                shot.p, shot.v = field.integrate(shot.p, shot.v, DT/n, self.cfg.rk4 or b[c.PRECISION])
                 p = shot.p
                 if not (20 <= p.real <= 1260 and 75 <= p.imag <= 665):
                     shot.life = 0
@@ -545,10 +617,15 @@ class Game:
             self.spawn(c.ARGUS+self.sector)
             self.toast(c.FOES[c.ARGUS+self.sector])
             self.sounds |= 16
+        elif self.wave == 2:
+            self.wave = MIDBOSS
+            self.spawn(c.KEPLER+self.sector, p=complex(900 if self.p.real < 640 else 380, 369))
+            self.toast(c.BOSS_HINTS[self.sector])
+            self.sounds |= 16
         elif self.wave == 3:
             self.mode = EVENT
         else:
-            self.draft(SHOP if self.wave == 2 else CHOICE)
+            self.draft(CHOICE)
 
     def next_sector(self):
         self.sector += 1
@@ -588,6 +665,11 @@ class Game:
             self.mode = LOST
         elif victory:
             self.clear_arena()
+            if self.wave == MIDBOSS:
+                self.wave = 2
+                self.draft(SHOP)
+                self.sounds |= 16
+                return
             self.profile.best = max(self.profile.best, self.sector+1)
             self.mode = WON if self.sector == 2 else REPORT
             self.sounds |= 16

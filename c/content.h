@@ -66,7 +66,8 @@ static const char *traits[]={"110 HP   /   Double dash","160 HP   /   30 shield"
 static const char *guns[]={"Pulse","Scatter","Lance","Vortex","Nova"};
 static const char *gunInfo[]={"Automatic","5-shot spread","Piercing","Homing","Explosive"};
 static const char *zones[]={"Aruna Orbit","Nadir Belt","Umbra Core"};
-enum {FLANKER=8,SALVO,SPLITTER,MEDIC,ARGUS,HELIX,ECLIPSE,FOE_COUNT};
+enum {FLANKER=8,SALVO,SPLITTER,MEDIC,ARGUS,HELIX,ECLIPSE,KEPLER,VESPER,PULSAR,FOE_COUNT};
 static const char *foes[]={"Drone","Gunner","Ram","Bastion","Weaver","Mine","Sniper","Wisp",
-                           "Flanker","Salvo","Splitter","Medic","Argus","Helix","Eclipse"};
+                           "Flanker","Salvo","Splitter","Medic","Argus","Helix","Eclipse","Kepler","Vesper","Pulsar"};
+static const char *bossHints[]={"Kepler  /  Dodge the returning rings","Vesper  /  Turn after target lock","Pulsar  /  Fly through the marked gap"};
 static const int locks[]={0,1,3,0,0,1,2,3};

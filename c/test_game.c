@@ -84,10 +84,50 @@ static void checkSquads(void){
     assert(g.mode==PLAY&&g.kills==1&&g.enemies[4].hp>0&&g.enemies[5].hp>0);
     assert(g.enemies[4].kind==0&&g.enemies[5].kind==0&&g.enemies[6].hp==0);
 }
+static void checkMidbosses(void){
+    for(int sector=0;sector<3;sector++){
+        start(0,0,42);g.sector=sector;g.wave=1;profile.best=sector;
+        finishWave();
+        Enemy *e=g.enemies;
+        assert(g.wave==MIDBOSS&&e->kind==KEPLER+sector&&g.mode==PLAY);
+        g.time=WAVE;tick((Input){0});
+        assert(g.wave==MIDBOSS&&!g.enemies[1].max);
+        e->hp=0;deaths();
+        assert(g.mode==SHOP&&g.wave==2&&profile.best==sector&&!g.enemies[0].max);
+        choose(-1);assert(g.mode==PLAY);
+    }
+    start(0,0,42);g.p=vec(640,120);
+    Enemy *e=spawnAt(KEPLER,false,vec(640,368));
+    midbossAttack(e);
+    assert(g.shots[13].red&&!g.shots[14].red);
+    for(int j=0;j<120;j++)bullets();
+    assert(g.shots[0].m.v.x<0&&fabs(g.shots[0].m.p.x-640-430*sin(2.4)/1.2)<.01);
+
+    Vec aim=intercept(vec(200,368),vec(495,368),vec(100,0));
+    assert(fabs(aim.x-660)<.1);
+    start(0,0,42);e=spawnAt(VESPER,false,vec(200,368));
+    for(int j=0;j<30;j++)enemies();
+    aim=e->aim;g.p.y+=120;
+    for(int j=0;j<32;j++)enemies();
+    assert(aim.y==368&&e->aim.y==aim.y&&g.shots[3].m.v.x==LANCE_SPEED);
+    assert(g.shots[6].red&&!g.shots[7].red);
+
+    start(0,0,42);e=spawnAt(PULSAR,false,vec(380,369));
+    for(int j=0;j<122;j++)enemies();
+    assert(e->volley==1&&g.shots[0].m.v.x==450&&fabsf(e->aim.y-g.p.y)==140);
+    for(int j=0;j<18;j++)assert(g.shots[j].red&&!nearPoint(g.shots[j].m.p,e->aim,72));
+    assert(!g.shots[18].red);
+    for(int j=0;j<90;j++)enemies();
+    assert(e->volley==2&&g.shots[18].m.v.y==-317.5f&&g.shots[62].red&&!g.shots[63].red);
+    cfg.simpson=false;cfg.n=2;midbossAttack(e);
+    assert(fabsf(g.shots[63].m.v.y)==470);
+    cfg.simpson=true;cfg.n=4;
+}
 int main(void){
     checkField();
     checkBuilds();
     checkSquads();
+    checkMidbosses();
     assert(COUNT==40&&trial(60,true).p.x<0);
     for(int i=0;i<COUNT;i++)assert(buffs[i].name&&tiers[buffs[i].tier]&&categories[buffs[i].cat]);
     for(int i=0;i<5;i++)assert(guns[i]&&gunInfo[i]&&traits[i%3]&&pilots[i%3]);

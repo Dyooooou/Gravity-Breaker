@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 import content as c
-from game import Game, Profile, Input, DT, CHOICE, SHOP, EVENT, LOST, WON, PLAY, REPORT, price
+from game import Game, Profile, Input, DT, CHOICE, SHOP, EVENT, LOST, WON, PLAY, REPORT, price, MIDBOSS, WAVE, intercept
 from numeric import energy, Field, trial
 
 
@@ -126,6 +126,59 @@ class Tests(unittest.TestCase):
         self.assertEqual((g.mode, g.kills), (PLAY, 1))
         self.assertEqual([e.kind for e in g.enemies], [c.FLANKER, c.SALVO, c.MEDIC, 0, 0])
 
+    def test_midboss_progression(self):
+        for sector in range(3):
+            g = Game(Profile(best=sector))
+            g.start(0, 0, 42)
+            g.sector, g.wave = sector, 1
+            g.finish_wave()
+            g.time = WAVE
+            g.tick(Input())
+            self.assertEqual((g.mode, g.wave), (PLAY, MIDBOSS))
+            self.assertEqual([e.kind for e in g.enemies], [c.KEPLER+sector])
+            g.enemies[0].hp = 0
+            g.deaths()
+            self.assertEqual((g.mode, g.wave, g.profile.best, g.enemies), (SHOP, 2, sector, []))
+            g.choose(-1)
+            self.assertEqual(g.mode, PLAY)
+
+    def test_kepler(self):
+        g = Game()
+        g.p = 640+120j
+        g.midboss_attack(g.spawn(c.KEPLER, p=640+368j))
+        self.assertEqual(len(g.shots), 14)
+        shot = g.shots[0]
+        for _ in range(120):
+            g.bullets()
+        self.assertLess(shot.v.real, 0)
+        self.assertAlmostEqual(shot.p.real, 640+430*math.sin(2.4)/1.2, delta=.01)
+
+    def test_vesper(self):
+        self.assertAlmostEqual(intercept(200+368j, 495+368j, 100).real, 660, delta=.1)
+        g = Game()
+        e = g.spawn(c.VESPER, p=200+368j)
+        for _ in range(30):
+            g.move_enemies()
+        self.assertEqual(e.aim, g.p)
+        g.p += 120j
+        for _ in range(32):
+            g.move_enemies()
+        self.assertEqual((len(g.shots), g.shots[3].v, e.aim), (7, 460, 640+368j))
+
+    def test_pulsar(self):
+        g = Game()
+        e = g.spawn(c.PULSAR, p=380+369j)
+        for _ in range(122):
+            g.move_enemies()
+        self.assertEqual((len(g.shots), g.shots[0].v, abs(e.aim.imag-g.p.imag)), (18, 450, 140))
+        self.assertTrue(all(abs(s.p-e.aim) >= 72 for s in g.shots))
+        for _ in range(90):
+            g.move_enemies()
+        self.assertEqual((len(g.shots), g.shots[18].v), (63, -317.5j))
+        g.cfg.simpson, g.cfg.n = False, 2
+        g.midboss_attack(e)
+        self.assertEqual(abs(g.shots[-1].v), 470)
+
     def test_campaign(self):
         for seed in (143, 144, 145):
             g = Game()
@@ -161,7 +214,7 @@ class Tests(unittest.TestCase):
 
                     pick = max(range(3), key=score)
                     g.choose(-1 if g.mode == SHOP and g.coins < price(g.offer[pick]) else pick)
-            print(f"Seed {seed}: {frame/60:.1f}s, kills {g.kills}, level {g.level}, bosses defeated {g.profile.best}")
+            print(f"Seed {seed}: {frame/60:.1f}s, kills {g.kills}, level {g.level}, sectors cleared {g.profile.best}")
             self.assertEqual((g.mode, g.profile.best, shops, events, bosses, len(elite)), (WON, 3, 3, 3, 2, 3))
             self.assertTrue(900 <= frame/60 <= 1200)
 
