@@ -123,12 +123,54 @@ static void checkMidbosses(void){
     assert(fabsf(g.shots[63].m.v.y)==470);
     cfg.simpson=true;cfg.n=4;
 }
+static void checkNumericalBuffs(void){
+    start(0,0,42);
+    profile.seen=(1ULL<<40)-1;
+    for(int i=LEAD;i<COUNT;i++){
+        assert(methods[i-LEAD]&&available(i));
+        for(int n=0;n<buffs[i].max;n++)acquire(i);
+        assert(!available(i));
+    }
+    assert(profile.seen==(1ULL<<COUNT)-1);
+    start(0,0,42);acquire(LEAD);g.autoFire=true;
+    Enemy *e=spawnAt(3,false,vec(970,368));e->velocity=vec(0,100);
+    pilot((Input){0});
+    assert(g.aim.y>.14f&&g.aim.y<.15f);
+    pilot((Input){.shoot=true,.mouse={640,120}});
+    assert(g.aim.y==-1);
+
+    start(0,0,42);acquire(LONGSHOT);acquire(PRESSURE);
+    e=spawnAt(3,false,vec(890,368));
+    shoot(e->p,vec(0,0),8,1,false,0,false,false);bullets();
+    assert(e->hp==85);
+    blast(e->p,100,10);assert(e->hp==69);
+    blast(vec(790,368),100,10);assert(e->hp==59);
+
+    start(0,0,42);acquire(BANK);
+    Bullet *b=shoot(vec(1258,663),vec(360,360),1,2,false,0,false,false);
+    bullets();assert(b->bounced&&b->m.p.x==1256&&b->m.p.y==661&&b->m.v.x==-360&&b->m.v.y==-360);
+    b->m.p=vec(21,76);bullets();assert(b->life==0);
+    start(0,0,42);acquire(DRAG);cfg.rk4=false;
+    g.field=(Field){.center={{300,300}},.count=1,.radius=175,.k=16};
+    b=shoot(vec(350,300),vec(0,0),1,1,true,0,false,false);
+    bullets();assert(fabsf(b->m.v.x+12.5f)<.001f);cfg.rk4=true;
+
+    start(0,0,42);acquire(SPLINE);acquire(RECOVERY);g.hp=55;
+    hurt(20);assert(fabsf(g.hp-38.5f)<.001f);
+    pilot((Input){0});assert(fabsf(g.hp-(110-71.5f/(1+.02f*DT)))<.001f);
+    start(0,0,42);acquire(GUARD);acquire(SHARDS);acquire(RICHARDSON);acquire(TWIN);
+    assert(shieldMax()==16&&richardsonEnergy(2,2)==32);
+    gravity((Input){.mouse={350,300},.hold=true});g.charge=2;release();
+    assert(g.shield==16&&fabsf(g.cool-2.34f)<.001f);
+    assert(g.shots[31].life>0&&g.shots[32].life==0);
+}
 int main(void){
     checkField();
     checkBuilds();
     checkSquads();
     checkMidbosses();
-    assert(COUNT==40&&trial(60,true).p.x<0);
+    checkNumericalBuffs();
+    assert(COUNT==50&&trial(60,true).p.x<0);
     for(int i=0;i<COUNT;i++)assert(buffs[i].name&&tiers[buffs[i].tier]&&categories[buffs[i].cat]);
     for(int i=0;i<5;i++)assert(guns[i]&&gunInfo[i]&&traits[i%3]&&pilots[i%3]);
     for(int i=0;i<8;i++){

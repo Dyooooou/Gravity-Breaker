@@ -171,24 +171,26 @@ class UI:
 
     def codex(self):
         g = self.g
-        self.heading("ARCHIVE    /    A & D TO TURN PAGES", "Secret evolutions" if self.page == 4 else "Buff Codex")
-        for i in range(5):
-            name = "Recipes" if i == 4 else f"{10*i+1}-{10*i+10}"
-            if self.button(681+i*107, 65, 97, 39, name, CYAN if i == self.page else MUTED, i == self.page):
+        recipes = (len(c.BUFFS)+9)//10
+        self.heading("ARCHIVE    /    A & D TO TURN PAGES", "Secret evolutions" if self.page == recipes else "Buff Codex")
+        for i in range(recipes+1):
+            name = "Recipes" if i == recipes else f"{10*i+1}-{10*i+10}"
+            if self.button(574+i*107, 65, 97, 39, name, CYAN if i == self.page else MUTED, i == self.page):
                 self.page = i
         if self.keys & {pg.K_d, pg.K_RIGHT} or self.wheel < 0:
-            self.page = (self.page+1)%5
+            self.page = (self.page+1)%(recipes+1)
         elif self.keys & {pg.K_a, pg.K_LEFT} or self.wheel > 0:
-            self.page = (self.page-1)%5
-        if self.page < 4:
-            for i in range(10):
+            self.page = (self.page-1)%(recipes+1)
+        if self.page < recipes:
+            for i in range(min(10, len(c.BUFFS)-self.page*10)):
                 x, y, item = 65+580*(i//5), 148+90*(i%5), self.page*10+i
                 name, desc, cat, tier, _ = c.BUFFS[item]
                 color = RARITY[tier]
                 self.box((x, y, 567, 82))
                 self.badge(complex(x+44, y+41), item, 25, color)
                 self.label(name, x+87, y+7, 24, color, "bold")
-                self.label(f"{c.TIERS[tier]}  /  {c.CATEGORIES[cat]}", x+87, y+34, 14, MUTED)
+                method = f"  /  {c.METHODS[item-c.LEAD]}" if item >= c.LEAD else ""
+                self.label(f"{c.TIERS[tier]}  /  {c.CATEGORIES[cat]}{method}", x+87, y+34, 14, MUTED)
                 self.label(desc, x+87, y+54, 19, PALE, "bold")
                 status = "FOUND" if g.profile.seen & (1 << item) else "--"
                 if self.back != HOME and g.stack[item]:
@@ -261,9 +263,9 @@ class UI:
         t = int(g.elapsed)
         self.label(f"{c.PILOTS[g.hero]}  /  {c.GUNS[g.gun]}    {t//60:02}:{t%60:02}    KILLS {g.kills}   LV {g.level}    COMBO x{g.peak}    {g.coins} CR", 65, 162, 22)
         self.label("ACTIVE BUFFS", 65, 219, 19, CYAN)
-        items = [i for i in range(40) if g.stack[i]]
+        items = [i for i, level in enumerate(g.stack) if level]
         for n, i in enumerate(items):
-            self.label(f"{c.BUFFS[i][0]} x{g.stack[i]}", 65+n//10*285, 251+n%10*23, 17, RARITY[c.BUFFS[i][3]])
+            self.label(f"{c.BUFFS[i][0]} x{g.stack[i]}", 65+n//10*230, 251+n%10*23, 16, RARITY[c.BUFFS[i][3]])
         if not items:
             self.label("Defeat enemies to earn EXP.", 65, 250, 22, MUTED, "bold")
         if pause:

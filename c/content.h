@@ -1,7 +1,8 @@
 #pragma once
 enum {FORCE,CLOCK,TWIN,HORIZON,NOVA,CORE,EXTRA,TRAIL,ORBIT,MULTI,PRECISION,CRIT,PACT,
       PIERCE,RAPID,SEEK,FRAG,EXECUTE,ARMOR,HEAL,SHIELD,LEECH,REPAIR,SPEED,BLINK,PHASE,
-      MASS,RANGE,REVERSE,CAPACITOR,ADAPT,INTEGRAL,FOCUS,QUICK,COIN,XP,FROST,SHOCK,FURY,VOID,COUNT};
+      MASS,RANGE,REVERSE,CAPACITOR,ADAPT,INTEGRAL,FOCUS,QUICK,COIN,XP,FROST,SHOCK,FURY,VOID,
+      LEAD,LONGSHOT,BANK,SPLINE,RECOVERY,GUARD,SHARDS,PRESSURE,DRAG,RICHARDSON,COUNT};
 enum {OFF,DEF,MOB,GRAV,NUM,CURSE};
 enum {WHITE_TIER,GREEN_TIER,BLUE_TIER,PURPLE_TIER,GOLD_TIER,RED_TIER};
 typedef struct {const char *name,*desc; int cat,tier,max;} Buff;
@@ -47,7 +48,21 @@ static const Buff buffs[COUNT]={
     {"Cryo Shot","Shots slow enemies",OFF,2,1},
     {"Chain Arc","Critical hits strike another enemy",OFF,3,1},
     {"Redline","Double fire rate, -25% speed",CURSE,5,1},
-    {"Void Crown","+90 px radius, take double damage",CURSE,5,1}
+    {"Void Crown","+90 px radius, take double damage",CURSE,5,1},
+    {"Lead Computer","Auto-fire leads moving targets",NUM,2,1},
+    {"Longshot","Up to +50% damage at 500 px",OFF,1,1},
+    {"Bank Shot","Your shots bounce off walls once",OFF,3,1},
+    {"Spline Armor","Up to 35% less damage at low HP",DEF,2,1},
+    {"Recovery Loop","Regrow 2% of missing HP per sec",DEF,1,2},
+    {"Integral Guard","+16 shield cap, refill 1 per 2 J",DEF,2,1},
+    {"Flux Shards","Wells fire one shard per 2 J",GRAV,3,1},
+    {"Core Pressure","Up to +60% damage at blast center",GRAV,1,1},
+    {"Drag Field","Wells slow enemy bullets",GRAV,2,1},
+    {"Richardson Coil","Up to 35% shorter well cooldown",NUM,2,1}
+};
+static const char *methods[]={
+    "Fixed-point iteration","Linear interpolation","Boundary reflection","Cubic interpolation","Implicit Euler",
+    "Energy integral","Energy integral","Quadratic falloff","Implicit Euler","Richardson extrapolation"
 };
 enum {COLLAPSE,PHANTOM,SYSTEM,DEATHSTAR,STORM,FORTRESS,TIMELOCK,INFERNO};
 typedef struct {const char *name,*desc;int a,b,c;} Evo;

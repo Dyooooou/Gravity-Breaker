@@ -37,7 +37,7 @@ Defeated enemies award EXP and credits automatically. Each level offers three ca
 
 Weights are relative. The game excludes locked cards and buffs at their stack limit. Med Kit appears only if you are missing more than 10 HP.
 
-## 2. All 40 buffs
+## 2. All 50 buffs
 
 Offense affects weapons and rewards. Defense protects HP and shields. Mobility changes movement and dashes. Gravity affects wells and satellites. Numerics covers simulation upgrades and bonus EXP. Curses trade power for a penalty that lasts until the run ends.
 
@@ -83,6 +83,16 @@ Offense affects weapons and rewards. Defense protects HP and shields. Mobility c
 | Chain Arc | Offense | Epic | 1 | Critical hits strike another enemy |
 | Redline | Curse | Cursed | 1 | Double fire rate, -25% speed |
 | Void Crown | Curse | Cursed | 1 | +90 px radius, take double damage |
+| Lead Computer | Numerics | Rare | 1 | Predict moving targets during auto-fire |
+| Longshot | Offense | Uncommon | 1 | Up to +50% bullet damage at 500 px |
+| Bank Shot | Offense | Epic | 1 | Bounce friendly shots off a wall once |
+| Spline Armor | Defense | Rare | 1 | Reduce incoming damage by up to 35% as HP falls |
+| Recovery Loop | Defense | Uncommon | 2 | Recover about 2% of missing HP per second per stack |
+| Integral Guard | Defense | Rare | 1 | +16 shield capacity and 1 shield point per 2 J released |
+| Flux Shards | Gravity | Epic | 1 | Each well fires one shard per 2 J released |
+| Core Pressure | Gravity | Uncommon | 1 | Up to +60% damage at the center of a blast |
+| Drag Field | Gravity | Rare | 1 | Slow enemy bullets in gravity wells |
+| Richardson Coil | Numerics | Rare | 1 | Reduce well cooldown by up to 35% based on charge |
 
 ## 3. Numerical methods
 
@@ -112,6 +122,21 @@ Inside a single well, the state y = (r, v) has derivative f(y) = (v, k(c − r))
 - In the Lab, press R to switch solvers and H to change the step. Precision Core locks in RK4. Adaptive Clock halves the step when a bullet experiences gravitational pull.
 - Compare the Euler rows for x₀ = 50 px, v₀ = 0, c = 0 and a final time of 1 s. With x(t) = 50 cos(4t) as the reference, the position error drops from about 4.9053 px at 60 steps to 2.3116 px at 120 steps.
 - The `us/run` column shows the mean time in microseconds for one trajectory over 256 runs. It updates every second and depends on your computer. The tables use fixed inputs without buffs. The buttons below them change combat settings.
+
+### How cards 41–50 use numerical methods
+
+Press **C** and select **41–50** to see the method behind each card. All ten can appear in level-up choices and the orbital shop from the first sector.
+
+| Card | Calculation and effect |
+|---|---|
+| Lead Computer | A backward difference estimates enemy velocity from two positions. Four fixed-point iterations update the flight time and predicted target. The estimate assumes straight flight and caps target speed at 460 px/s. Manual aim takes priority. |
+| Longshot | Linear interpolation scales the bullet damage bonus from 0% at point-blank range to 50% at 500 px. The distance is measured from pilot to target at impact. |
+| Bank Shot | The first wall crossing mirrors the overshoot and reverses the perpendicular velocity component. A corner reflects both components. |
+| Spline Armor | For missing health fraction u, cubic interpolation reduces incoming damage by 0.35(3u² − 2u³). Half HP gives 17.5% protection before shields. |
+| Recovery Loop and Drag Field | Implicit Euler steps the decay equation y′ = −ky using y_next = y/(1 + kh). Recovery applies this to missing HP with k = 0.02 per stack. Drag applies it to enemy bullet velocity after each gravity step with k = 4. |
+| Integral Guard and Flux Shards | The selected energy integral restores E/2 shield points once per release. Each well fires floor(E/2) shards. With Simpson and Binary Star, a full charge restores up to 16 shield points and fires 32 shards. |
+| Richardson Coil | Richardson extrapolation combines trapezoid estimates at two resolutions as (4T₂ₙ − Tₙ)/3. The result controls the cooldown discount independently of the blast solver. A two-second charge gives 32 J and reduces the base cooldown from 3.6 s to 2.34 s. |
+| Core Pressure | A blast gains 60% × max(0, 1 − (d/r)²) damage at distance d from its center. The bonus falls to zero at radius r. |
 
 ### How the midbosses use numerical methods
 
@@ -171,7 +196,7 @@ Running out of HP or closing the game ends your run. Levels, credits, and buffs 
 - **3 pilots.** Vega has 110 HP and two dashes. Atlas has 160 HP and 30 shield points. Nyx has 90 HP and a 35% fire rate bonus.
 - **5 weapons.** Pulse fires continuously, Scatter fires five bullets per shot, Lance pierces targets, Vortex homes in, and Nova deals area damage.
 - **12 regular enemies.** Alongside the four squad leaders, Drone pursues, Gunner keeps its distance, Ram charges, Bastion fires in a ring, Weaver zigzags, Mine explodes at close range, Sniper marks its line of fire, and Wisp gives chase at high speed.
-- **6 bosses, 40 buffs, 8 evolutions, and 5 numerical methods.** Each sector has one midboss and one guardian. A successful run targets 15–20 minutes of active play, excluding pauses and card selection.
+- **6 bosses, 50 buffs, and 8 evolutions.** Each sector has one midboss and one guardian. A successful run targets 15–20 minutes of active play, excluding pauses and card selection.
 
 ## Run locally
 

@@ -161,19 +161,21 @@ static void choices(void){
     if(!event)tag("C   View evolution recipes in the Codex",65,635,17,cyan);
 }
 static void codex(void){
-    heading("ARCHIVE    /    A & D TO TURN PAGES",page==4?"Secret evolutions":"Buff Codex");
-    for(int i=0;i<5;i++){
-        if(button(681+i*107,65,97,39,i==4?"Recipes":TextFormat("%d-%d",10*i+1,10*i+10),i==page?cyan:muted,i==page))page=i;
+    const int recipes=(COUNT+9)/10;
+    heading("ARCHIVE    /    A & D TO TURN PAGES",page==recipes?"Secret evolutions":"Buff Codex");
+    for(int i=0;i<=recipes;i++){
+        if(button(574+i*107,65,97,39,i==recipes?"Recipes":TextFormat("%d-%d",10*i+1,10*i+10),i==page?cyan:muted,i==page))page=i;
     }
-    if(key(KEY_D)||key(KEY_RIGHT)||GetMouseWheelMove()<0)page=(page+1)%5;
-    else if(key(KEY_A)||key(KEY_LEFT)||GetMouseWheelMove()>0)page=(page+4)%5;
-    if(page<4)for(int i=0;i<10;i++){
+    if(key(KEY_D)||key(KEY_RIGHT)||GetMouseWheelMove()<0)page=(page+1)%(recipes+1);
+    else if(key(KEY_A)||key(KEY_LEFT)||GetMouseWheelMove()>0)page=(page+recipes)%(recipes+1);
+    if(page<recipes)for(int i=0;i<10&&page*10+i<COUNT;i++){
         int x=65+580*(i/5),y=148+90*(i%5),id=page*10+i;
         Buff b=buffs[id];
         Color c=rarity[b.tier];
         box(x,y,567,82,panel,line);badge(vec(x+44,y+41),id,25,c);
         title(b.name,x+87,y+6,23,c);
-        tag(TextFormat("%s  /  %s",tiers[b.tier],categories[b.cat]),x+87,y+35,14,muted);
+        tag(id>=LEAD?TextFormat("%s  /  %s  /  %s",tiers[b.tier],categories[b.cat],methods[id-LEAD]):
+            TextFormat("%s  /  %s",tiers[b.tier],categories[b.cat]),x+87,y+35,14,muted);
         title(b.desc,x+87,y+50,19,pale);
         bool locked=((id==VOID||id==SHOCK)&&profile.best<1)||((id==FURY||id==SEEK)&&profile.best<2);
         tag(locked?"LOCKED":g.back!=HOME&&B(id)?TextFormat("LV %d",B(id)):(profile.seen>>id)&1?"FOUND":"--",x+460,y+11,16,locked?red:cyan);
@@ -243,7 +245,7 @@ static void summary(void){
     tag("ACTIVE BUFFS",65,219,19,cyan);
     int n=0;
     for(int i=0;i<COUNT;i++)if(B(i)){
-        tag(TextFormat("%s x%d",buffs[i].name,B(i)),65+(n/10)*285,251+(n%10)*23,17,rarity[buffs[i].tier]);n++;
+        tag(TextFormat("%s x%d",buffs[i].name,B(i)),65+(n/10)*230,251+(n%10)*23,16,rarity[buffs[i].tier]);n++;
     }
     if(!n)title("Defeat enemies to earn EXP.",65,250,22,muted);
     if(pause){

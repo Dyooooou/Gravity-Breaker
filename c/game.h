@@ -18,12 +18,12 @@ enum {HOME,LOADOUT,PLAY,CHOICE,SHOP,EVENT,PAUSE,CODEX,LAB,REPORT,LOST,WON};
 typedef struct {int best,kills; uint64_t seen; unsigned evolutions;} Profile;
 typedef struct {bool rk4,fine,simpson; int n;} Settings;
 typedef struct {
-    Vec p,v,aim;
+    Vec p,v,aim,velocity;
     float hp,max,r,clock,fire,flash,slow;
     int kind,volley;
     bool elite;
 } Enemy;
-typedef struct {Motion m; float life,dmg,r; int pierce,last; bool red,seek,bomb; Vec anchor;} Bullet;
+typedef struct {Motion m; float life,dmg,r; int pierce,last; bool red,seek,bomb,bounced; Vec anchor;} Bullet;
 typedef struct {Vec p,v; float life,max,size; int type;} Effect;
 typedef struct {Vec dir,mouse; bool shoot,hold,dash;} Input;
 typedef struct {
@@ -62,7 +62,7 @@ static void sparks(Vec p,int count,int type){
     for(int i=0;i<count;i++) effect(p,polar(i*2.4f+g.time,45+(i*71)%180),.18f+.02f*(i%8),2+i%3,type);
 }
 static int dashMax(void){return 1+(g.hero==0)+B(EXTRA);}
-static float shieldMax(void){return 30*(g.hero==1)+20*B(SHIELD);}
+static float shieldMax(void){return 30*(g.hero==1)+20*B(SHIELD)+16*B(GUARD);}
 static float power(void){return (1+B(CORE))*(1+.6f*B(PACT))*(E(DEATHSTAR)?3-2*g.hp/g.max:1);}
 static int need(void){return 6+3*g.level;}
 static int intervals(void){return cfg.n<<B(FOCUS);}
@@ -166,7 +166,7 @@ static void escorts(Vec p,int count){
 }
 static Bullet *shoot(Vec p,Vec v,float dmg,float life,bool red,int pierce,bool seek,bool bomb){
     for(int i=0;i<SHOTS;i++) if(g.shots[i].life<=0){
-        g.shots[i]=(Bullet){{p,v},life,dmg,bomb?7:red?5:4,pierce,-1,red,seek,bomb,{0,0}};
+        g.shots[i]=(Bullet){{p,v},life,dmg,bomb?7:red?5:4,pierce,-1,red,seek,bomb,false,{0,0}};
         return g.shots+i;
     }
     return NULL;
@@ -178,12 +178,17 @@ static void blast(Vec p,float radius,float damage){
     effect(p,vec(0,0),.34f,radius,3);
     for(int i=0;i<ENEMIES;i++){
         Enemy *e=&g.enemies[i];
-        if(e->hp>0&&nearPoint(e->p,p,radius+e->r)){e->hp-=damage;e->flash=.09f;}
+        if(e->hp>0&&nearPoint(e->p,p,radius+e->r)){
+            Vec d=sub(e->p,p);
+            float bonus=B(PRESSURE)?.6f*fmaxf(0,1-dot(d,d)/(radius*radius)):0;
+            e->hp-=damage*(1+bonus);e->flash=.09f;
+        }
     }
 }
 static void hurt(float damage){
     if(g.invuln>0)return;
     damage*=1+B(VOID);
+    if(B(SPLINE))damage*=1-.35f*smoothFraction(1-g.hp/g.max);
     g.hp-=fmaxf(0,damage-g.shield);
     g.shield=fmaxf(0,g.shield-damage);
     g.invuln=.83f;g.hit=.32f;g.shake=7;g.combo=0;g.sounds|=4;
@@ -191,12 +196,15 @@ static void hurt(float damage){
 }
 static void release(void){
     g.lastEnergy=stored();
+    if(B(GUARD))g.shield=fminf(shieldMax(),g.shield+.5f*g.lastEnergy);
+    float refund=B(RICHARDSON)?.35f*richardsonEnergy(g.charge,intervals())/32:0;
     g.lastDamage=g.lastEnergy*(3+2*B(INTEGRAL))*(1+.4f*B(CAPACITOR))*power();
     for(int j=0;j<g.field.count;j++){
         Vec p=g.field.center[j];
         float r=g.field.radius;
         blast(p,r,g.lastDamage);
         if(B(NOVA))blast(p,r*1.28f,g.lastDamage);
+        if(B(SHARDS))burst(p,(int)(g.lastEnergy/2),480,g.time,18*power(),false);
         if(E(INFERNO))burst(p,32,480,0,26*power(),false);
         if(B(REVERSE)) for(int i=0;i<SHOTS;i++){
             Bullet *b=g.shots+i;
@@ -209,7 +217,7 @@ static void release(void){
     if(E(COLLAPSE))blast(mul(add(g.field.center[0],g.field.center[1]),.5f),g.field.radius*1.6f,3*g.lastDamage);
     if(g.captured)burst(g.field.center[0],g.captured,490,g.time,35*power(),false);
     g.charge=0;g.charging=false;g.field.count=0;g.captured=0;
-    g.cool=3.6f*powf(.85f,B(CLOCK));g.shake=5;g.sounds|=2;
+    g.cool=3.6f*powf(.85f,B(CLOCK))*(1-refund);g.shake=5;g.sounds|=2;
 }
 static void gravity(Input in){
     if(!in.hold) g.spent=false;
@@ -229,14 +237,26 @@ static void gravity(Input in){
     }
     if(!in.hold||g.charge>=2)release();
 }
+static Vec leadPoint(Enemy *e){
+    Vec aim=e->p,v=e->velocity;
+    if(len(v)>460)v=mul(unit(v),460);
+    for(int i=0;i<4;i++){
+        float t=fmaxf(0,len(sub(aim,g.p))-20)/(g.gun==2?980:660);
+        aim=clampPos(add(e->p,mul(v,t)),e->r);
+    }
+    return aim;
+}
 static void pilot(Input in){
     Vec previous=g.p;
     g.invuln-=DT;g.fire-=DT;g.cool-=DT;g.refill-=DT;g.orbit-=DT;
     if(g.dash<dashMax()&&g.refill<=0){g.dash++;g.refill=1.65f*powf(.85f,B(CLOCK));}
     heal(.6f*B(HEAL)*DT);
+    if(B(RECOVERY))heal((g.max-g.hp)*(1-implicitDecay(.02f*B(RECOVERY),DT)));
     if(g.invuln<=0)g.shield=fminf(shieldMax(),g.shield+DT*(E(FORTRESS)?12:2));
     Enemy *target=nearest(g.p,-1);
-    g.aim=unit(sub(g.autoFire&&!in.shoot&&target?target->p:in.mouse,g.p));
+    Vec aim=in.mouse;
+    if(g.autoFire&&!in.shoot&&target)aim=B(LEAD)?leadPoint(target):target->p;
+    g.aim=unit(sub(aim,g.p));
     if(in.dash&&g.dash&&g.dashTime<=0){
         g.travel=len(in.dir)>.1f?unit(in.dir):g.aim;
         if(g.dash==dashMax())g.refill=1.65f*powf(.85f,B(CLOCK));
@@ -364,7 +384,9 @@ static void enemies(void){
         if(e->slow>0)v=mul(v,.52f);
         Vec a=pull(e->p,g.field);
         if(k<ARGUS&&len(a)>0)v=E(TIMELOCK)?vec(0,0):add(v,mul(a,.23f));
+        Vec previous=e->p;
         e->p=clampPos(add(e->p,mul(v,DT)),e->r);
+        e->velocity=mul(sub(e->p,previous),1/DT);
         for(int j=0;j<satellites();j++)if(nearPoint(satellite(j),e->p,6+e->r))e->hp-=DT*95*power();
         if(k==5&&dist<76){
             burst(e->p,8,215,0,10,true);e->hp=0;
@@ -388,8 +410,14 @@ static void bullets(void){
         if(b->red&&b->anchor.x&&!inside)field=(Field){.center={b->anchor},.count=1,.radius=2000,.k=1.44f};
         for(int step=0;step<n&&b->life>0;step++){
             b->m=integrate(b->m,field,DT/n,cfg.rk4||B(PRECISION));
+            if(inside&&b->red&&B(DRAG))b->m.v=mul(b->m.v,implicitDecay(4,DT/n));
             p=b->m.p;
-            if(p.x<20||p.x>1260||p.y<75||p.y>665){b->life=0;break;}
+            if(p.x<20||p.x>1260||p.y<75||p.y>665){
+                if(b->red||!B(BANK)||b->bounced){b->life=0;break;}
+                if(p.x<20||p.x>1260){p.x=2*limit(p.x,20,1260)-p.x;b->m.v.x*=-1;}
+                if(p.y<75||p.y>665){p.y=2*limit(p.y,75,665)-p.y;b->m.v.y*=-1;}
+                b->m.p=p;b->bounced=true;
+            }
             if(b->red){
                 if(nearPoint(g.p,p,16)){hurt(b->dmg);b->life=0;}
                 continue;
@@ -399,6 +427,7 @@ static void bullets(void){
                 if(e->hp<=0||b->last==j||!nearPoint(e->p,p,e->r+b->r))continue;
                 bool crit=roll(100)<5+15*B(CRIT);
                 float dmg=b->dmg*(crit?2:1)*(B(EXECUTE)&&e->hp<.3f*e->max?2:1);
+                if(B(LONGSHOT))dmg*=1+.5f*fminf(1,len(sub(g.p,e->p))/500);
                 e->hp-=dmg;e->flash=.09f;
                 if(B(FROST))e->slow=1;
                 if((crit&&B(SHOCK))||E(STORM)){

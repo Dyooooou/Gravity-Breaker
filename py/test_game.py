@@ -5,13 +5,13 @@ import re
 
 import content as c
 from game import Game, Profile, Input, DT, CHOICE, SHOP, EVENT, LOST, WON, PLAY, REPORT, price, MIDBOSS, WAVE, intercept
-from numeric import energy, Field, trial
+from numeric import energy, Field, trial, richardson_energy
 
 
 class Tests(unittest.TestCase):
     def test_catalog(self):
         source = (Path(__file__).parent.parent / "c/content.h").read_text()
-        self.assertEqual((len(c.BUFFS), len(c.EVOS)), (40, 8))
+        self.assertEqual((len(c.BUFFS), len(c.EVOS)), (50, 8))
         for values in re.findall(r'\{"([^"]+)","([^"]+)",(\w+),(\w+),(\w+)\}', source):
             name, desc, *ids = values
             parts = tuple(int(a) if a.isnumeric() else getattr(c, a) for a in ids)
@@ -26,6 +26,75 @@ class Tests(unittest.TestCase):
             self.assertTrue(g.evo[i])
         self.assertEqual(g.profile.evolutions, 255)
         self.assertEqual(Profile.decode(g.profile.encode()), g.profile)
+
+    def test_new_card_caps_and_save(self):
+        g = Game(Profile.decode("GB1 2 70 1099511627775 3"))
+        self.assertEqual(len(c.METHODS), len(c.BUFFS)-c.LEAD)
+        for i in range(c.LEAD, len(c.BUFFS)):
+            for _ in range(c.BUFFS[i][4]):
+                g.acquire(i)
+        self.assertEqual(g.profile.seen, (1 << 50)-1)
+        self.assertEqual(Profile.decode(g.profile.encode()), g.profile)
+        for _ in range(30):
+            g.draft(CHOICE)
+            self.assertTrue(all(i < c.LEAD for i in g.offer))
+
+    def test_aim_and_impacts(self):
+        g = Game()
+        g.acquire(c.LEAD)
+        g.auto = True
+        e = g.spawn(3, p=970+368j)
+        e.velocity = 100j
+        g.pilot(Input())
+        self.assertTrue(.14 < g.aim.imag < .15)
+        g.pilot(Input(shoot=True, mouse=640+120j))
+        self.assertEqual(g.aim, -1j)
+        g.start(0, 0, 42)
+        g.acquire(c.LONGSHOT)
+        g.acquire(c.PRESSURE)
+        e = g.spawn(3, p=890+368j)
+        g.shoot(e.p, 0j, 8, 1)
+        g.bullets()
+        self.assertEqual(e.hp, 85)
+        g.blast(e.p, 100, 10)
+        self.assertEqual(e.hp, 69)
+        g.blast(e.p-100, 100, 10)
+        self.assertEqual(e.hp, 59)
+
+    def test_bounce_and_drag(self):
+        g = Game()
+        g.acquire(c.BANK)
+        shot = g.shoot(1258+663j, 360+360j, 1, 2)
+        g.bullets()
+        self.assertEqual((shot.p, shot.v), (1256+661j, -360-360j))
+        shot.p = 21+76j
+        g.bullets()
+        self.assertFalse(g.shots)
+        g.acquire(c.DRAG)
+        g.cfg.rk4 = False
+        g.field = Field([300+300j])
+        shot = g.shoot(350+300j, 0j, 1, 1, True)
+        g.bullets()
+        self.assertAlmostEqual(shot.v.real, -12.5)
+
+    def test_defense_and_charge(self):
+        g = Game()
+        g.acquire(c.SPLINE)
+        g.acquire(c.RECOVERY)
+        g.hp = 55
+        g.hurt(20)
+        self.assertAlmostEqual(g.hp, 38.5)
+        g.pilot(Input())
+        self.assertAlmostEqual(g.hp, 110-71.5/(1+.02*DT))
+        g.start(0, 0, 42)
+        for i in (c.GUARD, c.SHARDS, c.RICHARDSON, c.TWIN):
+            g.acquire(i)
+        self.assertEqual(richardson_energy(2, 2), 32)
+        g.gravity(Input(mouse=350+300j, hold=True))
+        g.charge = 2
+        g.release()
+        self.assertEqual((g.shield_max(), g.shield, len(g.shots)), (16, 16, 32))
+        self.assertAlmostEqual(g.cool, 2.34)
 
     def test_numeric(self):
         self.assertEqual([energy(2, n, s) for n in (2, 4) for s in (False, True)], [34, 32, 32.5, 32])

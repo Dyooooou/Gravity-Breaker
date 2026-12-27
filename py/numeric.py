@@ -10,6 +10,19 @@ def energy(duration, n, simpson):
     return total * h / (3 if simpson else 2)
 
 
+def richardson_energy(duration, n):
+    """Cancel the leading O(h^2) error of the composite trapezoid rule."""
+    return (4*energy(duration, 2*n, False)-energy(duration, n, False))/3
+
+
+def implicit_decay(rate, h):
+    return 1/(1+rate*h)
+
+
+def smooth_fraction(t):
+    return t*t*(3-2*t)
+
+
 class Field:
     def __init__(self, centers=(), radius=175, k=16):
         self.centers = list(centers)

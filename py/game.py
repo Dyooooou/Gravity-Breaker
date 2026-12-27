@@ -4,7 +4,7 @@ from math import cos, sin, tau
 from collections import deque
 
 import content as c
-from numeric import Field, energy
+from numeric import Field, energy, implicit_decay, richardson_energy, smooth_fraction
 
 DT = 1 / 60
 WAVE = 75
@@ -69,6 +69,7 @@ class Enemy:
     aim: complex = 0j
     v: complex = 0j
     volley: int = 0
+    velocity: complex = 0j
 
 
 @dataclass
@@ -83,6 +84,7 @@ class Bullet:
     bomb: bool = False
     last: Enemy | None = None
     spring: Field | None = None
+    bounced: bool = False
 
     @property
     def radius(self):
@@ -182,7 +184,7 @@ class Game:
         return 1 + (self.hero == 0) + self.stack[c.EXTRA]
 
     def shield_max(self):
-        return 30*(self.hero == 1) + 20*self.stack[c.SHIELD]
+        return 30*(self.hero == 1) + 20*self.stack[c.SHIELD] + 16*self.stack[c.GUARD]
 
     def power(self):
         return (1+self.stack[c.CORE]) * (1+.6*self.stack[c.PACT]) * (3-2*self.hp/self.maximum if self.evo[c.DEATHSTAR] else 1)
@@ -327,13 +329,16 @@ class Game:
         self.effect(p, 0j, .34, radius, 3)
         for e in self.enemies:
             if e.hp > 0 and abs(e.p-p) < radius+e.radius:
-                e.hp -= damage
+                bonus = .6*max(0, 1-(abs(e.p-p)/radius)**2) if self.stack[c.PRESSURE] else 0
+                e.hp -= damage*(1+bonus)
                 e.flash = .09
 
     def hurt(self, damage):
         if self.invuln > 0:
             return
         damage *= 1 + self.stack[c.VOID]
+        if self.stack[c.SPLINE]:
+            damage *= 1-.35*smooth_fraction(1-self.hp/self.maximum)
         self.hp -= max(0, damage-self.shield)
         self.shield = max(0, self.shield-damage)
         self.invuln, self.hit, self.shake, self.combo = .83, .32, 7, 0
@@ -343,12 +348,17 @@ class Game:
     def release(self):
         b = self.stack
         self.last_energy = self.stored()
+        if b[c.GUARD]:
+            self.shield = min(self.shield_max(), self.shield+.5*self.last_energy)
+        refund = .35*richardson_energy(self.charge, self.cfg.n << b[c.FOCUS])/32 if b[c.RICHARDSON] else 0
         self.last_damage = self.last_energy*(3+2*b[c.INTEGRAL])*(1+.4*b[c.CAPACITOR])*self.power()
         r = self.field.radius
         for p in self.field.centers:
             self.blast(p, r, self.last_damage)
             if b[c.NOVA]:
                 self.blast(p, r*1.28, self.last_damage)
+            if b[c.SHARDS]:
+                self.burst(p, int(self.last_energy/2), 480, self.time, 18*self.power(), False)
             if self.evo[c.INFERNO]:
                 self.burst(p, 32, 480, 0, 26*self.power(), False)
             if b[c.REVERSE]:
@@ -363,7 +373,7 @@ class Game:
             self.burst(self.field.centers[0], self.captured, 490, self.time, 35*self.power(), False)
         self.charge = self.captured = 0
         self.field.centers.clear()
-        self.cool, self.shake = 3.6*.85**b[c.CLOCK], 5
+        self.cool, self.shake = 3.6*.85**b[c.CLOCK]*(1-refund), 5
         self.sounds |= 2
 
     def gravity(self, action):
@@ -390,6 +400,14 @@ class Game:
         if not action.hold or self.charge >= 2:
             self.release()
 
+    def lead_point(self, e):
+        aim = e.p
+        v = unit(e.velocity)*460 if abs(e.velocity) > 460 else e.velocity
+        for _ in range(4):
+            t = max(0, abs(aim-self.p)-20)/(980 if self.gun == 2 else 660)
+            aim = clamp(e.p+v*t, e.radius)
+        return aim
+
     def pilot(self, action):
         previous = self.p
         b = self.stack
@@ -402,10 +420,15 @@ class Game:
             self.dash += 1
             self.refill = 1.65*.85**b[c.CLOCK]
         self.heal(.6*b[c.HEAL]*DT)
+        if b[c.RECOVERY]:
+            self.heal((self.maximum-self.hp)*(1-implicit_decay(.02*b[c.RECOVERY], DT)))
         if self.invuln <= 0:
             self.shield = min(self.shield_max(), self.shield+DT*(12 if self.evo[c.FORTRESS] else 2))
         target = self.nearest(self.p) if self.auto and not action.shoot else None
-        self.aim = unit((target.p if target else action.mouse)-self.p)
+        aim = action.mouse
+        if target:
+            aim = self.lead_point(target) if b[c.LEAD] else target.p
+        self.aim = unit(aim-self.p)
         if action.dash and self.dash and self.dash_time <= 0:
             self.travel = unit(action.direction) if action.direction else self.aim
             if self.dash == self.dash_max():
@@ -537,7 +560,9 @@ class Game:
             a = self.field.pull(e.p)
             if k < c.ARGUS and a:
                 v = 0j if self.evo[c.TIMELOCK] else v+a*.23
+            previous = e.p
             e.p = clamp(e.p+v*DT, e.radius)
+            e.velocity = (e.p-previous)/DT
             for sat in sats:
                 if abs(sat-e.p) < 6+e.radius:
                     e.hp -= DT*95*self.power()
@@ -551,6 +576,8 @@ class Game:
         b = self.stack
         crit = self.roll(100) < 5+15*b[c.CRIT]
         dmg = shot.dmg * (2 if crit else 1) * (2 if b[c.EXECUTE] and e.hp < .3*e.maximum else 1)
+        if b[c.LONGSHOT]:
+            dmg *= 1+.5*min(1, abs(self.p-e.p)/500)
         e.hp -= dmg
         e.flash = .09
         if b[c.FROST]:
@@ -587,10 +614,20 @@ class Game:
                 if shot.life <= 0:
                     break
                 shot.p, shot.v = field.integrate(shot.p, shot.v, DT/n, self.cfg.rk4 or b[c.PRECISION])
+                if inside and shot.red and b[c.DRAG]:
+                    shot.v *= implicit_decay(4, DT/n)
                 p = shot.p
                 if not (20 <= p.real <= 1260 and 75 <= p.imag <= 665):
-                    shot.life = 0
-                    break
+                    if shot.red or not b[c.BANK] or shot.bounced:
+                        shot.life = 0
+                        break
+                    if not 20 <= p.real <= 1260:
+                        p = complex(2*max(20, min(1260, p.real))-p.real, p.imag)
+                        shot.v = -shot.v.conjugate()
+                    if not 75 <= p.imag <= 665:
+                        p = complex(p.real, 2*max(75, min(665, p.imag))-p.imag)
+                        shot.v = shot.v.conjugate()
+                    shot.p, shot.bounced = p, True
                 if shot.red:
                     if abs(self.p-p) < 16:
                         self.hurt(shot.dmg)

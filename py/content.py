@@ -2,7 +2,8 @@
 
 (FORCE, CLOCK, TWIN, HORIZON, NOVA, CORE, EXTRA, TRAIL, ORBIT, MULTI, PRECISION,
  CRIT, PACT, PIERCE, RAPID, SEEK, FRAG, EXECUTE, ARMOR, HEAL, SHIELD, LEECH, REPAIR, SPEED, BLINK, PHASE,
- MASS, RANGE, REVERSE, CAPACITOR, ADAPT, INTEGRAL, FOCUS, QUICK, COIN, XP, FROST, SHOCK, FURY, VOID) = range(40)
+ MASS, RANGE, REVERSE, CAPACITOR, ADAPT, INTEGRAL, FOCUS, QUICK, COIN, XP, FROST, SHOCK, FURY, VOID,
+ LEAD, LONGSHOT, BANK, SPLINE, RECOVERY, GUARD, SHARDS, PRESSURE, DRAG, RICHARDSON) = range(50)
 (OFF, DEF, MOB, GRAV, NUM, CURSE) = range(6)
 (COLLAPSE, PHANTOM, SYSTEM, DEATHSTAR, STORM, FORTRESS, TIMELOCK, INFERNO) = range(8)
 CATEGORIES = ("Offense", "Defense", "Mobility", "Gravity", "Numerics", "Curse")
@@ -59,6 +60,21 @@ BUFFS = (
     ("Chain Arc", "Critical hits strike another enemy", OFF, 3, 1),
     ("Redline", "Double fire rate, -25% speed", CURSE, 5, 1),
     ("Void Crown", "+90 px radius, take double damage", CURSE, 5, 1),
+    ("Lead Computer", "Auto-fire leads moving targets", NUM, 2, 1),
+    ("Longshot", "Up to +50% damage at 500 px", OFF, 1, 1),
+    ("Bank Shot", "Your shots bounce off walls once", OFF, 3, 1),
+    ("Spline Armor", "Up to 35% less damage at low HP", DEF, 2, 1),
+    ("Recovery Loop", "Regrow 2% of missing HP per sec", DEF, 1, 2),
+    ("Integral Guard", "+16 shield cap, refill 1 per 2 J", DEF, 2, 1),
+    ("Flux Shards", "Wells fire one shard per 2 J", GRAV, 3, 1),
+    ("Core Pressure", "Up to +60% damage at blast center", GRAV, 1, 1),
+    ("Drag Field", "Wells slow enemy bullets", GRAV, 2, 1),
+    ("Richardson Coil", "Up to 35% shorter well cooldown", NUM, 2, 1),
+)
+
+METHODS = (
+    "Fixed-point iteration", "Linear interpolation", "Boundary reflection", "Cubic interpolation", "Implicit Euler",
+    "Energy integral", "Energy integral", "Quadratic falloff", "Implicit Euler", "Richardson extrapolation",
 )
 
 EVOS = (

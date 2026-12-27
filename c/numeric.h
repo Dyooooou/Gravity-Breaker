@@ -52,6 +52,13 @@ static double energy(double duration, int intervals, bool simpson){
     return h*sum/(simpson?3:2);
 }
 
+// Cancel the leading O(h^2) error of the composite trapezoid rule.
+static inline double richardsonEnergy(double duration,int n){
+    return (4*energy(duration,2*n,false)-energy(duration,n,false))/3;
+}
+static inline float implicitDecay(float rate,float h){return 1/(1+rate*h);}
+static inline float smoothFraction(float t){return t*t*(3-2*t);}
+
 static Motion trial(int steps,bool rk4){
     Motion y={{50,0},{0,0}};
     Field f={.count=1,.radius=180,.k=16};
