@@ -8,7 +8,7 @@
   <link rel="icon" href="ship.svg" type="image/svg+xml">
   <link rel="stylesheet" href="compare.css">
   <script defer src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
-  <script defer src="compare.js"></script>
+  <script defer src="compare.js?v=2"></script>
 </head>
 <body>
   <header><div class="wrap">
@@ -28,7 +28,7 @@
       <div id="lab" hidden>
         <div class="inputs">
           <label for="preset" id="parameter"></label><select id="preset"></select>
-          <div id="views" role="group" aria-label="Bullet motion view" hidden>
+          <div id="views" role="group" aria-label="Comparison view" hidden>
             <button id="flight" aria-pressed="true">Flight</button>
             <button id="graph" aria-pressed="false">Graph</button>
           </div>

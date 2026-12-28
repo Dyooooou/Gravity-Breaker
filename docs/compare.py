@@ -39,13 +39,13 @@ def python_case(m,method,a,b,x,y,trace=None):
     if m is not B: m.case=method
     g=m.Game()
     g.start(0,b if method=='fixed' else 0,SEED)
-    def capture(enemy=None, shots=()):
+    def capture(enemy=None, shots=(), **details):
         if trace is not None:
             def xy(z):
                 return [round(z.real,4),round(z.imag,4)]
             trace.append(dict(p=xy(g.p),e=xy(enemy.p) if enemy else None,
                               hp=g.hp,target=enemy.hp if enemy else None,
-                              shots=[xy(s.p) if s.life>0 else None for s in shots]))
+                              shots=[xy(s.p) if s.life>0 else None for s in shots],**details))
 
     def impact(e):
         before=e.maximum
@@ -101,22 +101,53 @@ def python_case(m,method,a,b,x,y,trace=None):
             g.acquire(c.SHARDS)
         g.charge=a/60
         g.field=m.Field([e.p])
+        capture(e,radius=g.field.radius)
         g.release()
-        return dict(energy=g.last_energy,shield=g.shield,shards=len(g.shots),cooldown=g.cool,**impact(e))
+        result=dict(energy=g.last_energy,shield=g.shield,shards=len(g.shots),cooldown=g.cool,**impact(e))
+        if trace is not None:
+            capture(e,shards=[[s.v.real,s.v.imag] for s in g.shots],cooldown=g.cool)
+            if method=='richardson':
+                # Both panels run through the full base cooldown, including the first ready tick.
+                for _ in range(217):
+                    g.pilot(m.Input())
+                    capture(e,cooldown=max(0,g.cool))
+        return result
     if method in ('linear','pressure'):
         line=method=='linear'
         g.acquire(c.LONGSHOT if line else c.PRESSURE)
         e=g.spawn(3,p=g.p+a*(500 if line else 175)/8)
         if line:
-            g.shoot(e.p,0j,15,1)
-            g.bullets()
-        else:g.blast(g.p,175,30)
+            if trace is None or a==0:
+                g.shoot(e.p,0j,15,1)
+                capture(e,g.shots)
+                g.bullets()
+                capture(e,g.shots)
+            else:
+                # Show the approach using the real Pulse and the same stationary target.
+                g.pilot(m.Input(shoot=True,mouse=e.p))
+                capture(e,g.shots)
+                while g.shots:
+                    g.bullets()
+                    capture(e,g.shots)
+                assert e.hp < e.maximum
+        else:
+            capture(e,radius=175)
+            g.blast(g.p,175,30)
+            capture(e)
         return impact(e)
     if method in ('cubic','recovery'):
         before=g.hp=110*a/8
         if method=='cubic':
             g.acquire(c.SPLINE)
-            g.hurt(20)
+            if trace is None:
+                g.hurt(20)
+            else:
+                g.shoot(g.p+240,-300+0j,20,2,True)
+                capture(shots=g.shots)
+                while g.shots:
+                    g.bullets()
+                    capture(shots=g.shots)
+                assert g.hp < before
         else:
             for _ in range(b):g.acquire(c.RECOVERY)
             capture()
@@ -126,11 +157,22 @@ def python_case(m,method,a,b,x,y,trace=None):
         return dict(change=g.hp-before,hp=g.hp)
     if method=='bank':
         g.acquire(c.BANK)
-        shot=g.shoot(1258+663j,complex(360,a),1,2)
+        speed=complex(360,a)
+        # Extend the replay around the exact one-frame wall test without changing its reading.
+        lead=30 if trace is not None else 0
+        shot=g.shoot(1258+663j-lead*speed*m.DT,speed,1,2)
+        for _ in range(lead):
+            capture(shots=[shot])
+            g.bullets()
+        assert shot.p==1258+663j
         capture(shots=[shot])
         g.bullets()
+        result=dict(x=shot.p.real,y=shot.p.imag,vx=shot.v.real,vy=shot.v.imag,active=int(shot.life>0))
         capture(shots=[shot])
-        return dict(x=shot.p.real,y=shot.p.imag,vx=shot.v.real,vy=shot.v.imag,active=int(shot.life>0))
+        for _ in range(lead):
+            g.bullets()
+            capture(shots=[shot])
+        return result
     assert method in ('euler','rk4','drag')
     g.cfg.rk4,g.cfg.fine=method!='euler',b==120
     if method=='drag':g.acquire(c.DRAG)
@@ -297,10 +339,16 @@ class Lab:
             if samples:
                 selected=case[1]-int(method=='cubic') if method in IMPACTS else -1
                 assert math.isclose(samples[selected][1],r[key],abs_tol=1e-10)
-            panels.append(dict(result=r,value=r[key],effect=effect(method,r),samples=samples,
-                               frames=frames if method in MOTION or not samples else []))
+            # The longer gameplay replays must preserve every original measurement.
+            if method in IMPACTS or method=='bank':
+                assert r==outcome(m,case)
+            panels.append(dict(result=r,value=r[key],effect=effect(method,r),samples=samples,frames=frames))
         left,right=panels
-        last=max(len(p['samples'] or p['frames']) for p in panels)-1
+        last=max(len(p['frames']) for p in panels)-1
+        if method in CHARGE:
+            last=case[1]+(217 if method=='richardson' else 42)
+        elif method in IMPACTS:
+            last+=48
         return json.dumps(dict(seed=SEED,case=case,rows=self.table(method),panels=panels,last=last,
                                metric=metric,unit=unit,difference=right['value']-left['value'],
                                effect=explain(method,left['result'],right['result'])),allow_nan=False)
