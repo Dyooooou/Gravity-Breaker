@@ -2,12 +2,12 @@
 const $ = selector => document.querySelector(selector);
 const groups = [
   ["03 · Root finding", ["bisection","fixed"]],
-  ["05 · Integration", ["trapezoid","simpson"]],
+  ["05 · Interpolation", ["linear","cubic"]],
   ["06 · Backward difference", ["backward","player"]],
   ["07 · Bullet motion", ["euler","rk4"]],
   ["07 · Implicit Euler", ["recovery","drag"]],
-  ["08 · Interpolation", ["linear","cubic"]],
-  ["Other mechanics", ["richardson","pressure","bank"]]
+  ["08 · Integration", ["trapezoid","simpson","richardson"]],
+  ["Other mechanics", ["pressure","bank"]]
 ];
 // Name, game context, shared input, A/B rules, source location and replay guidance.
 const methods = {
@@ -27,13 +27,62 @@ const methods = {
   pressure:["Quadratic falloff","Core Pressure changes the damage of a 30-point blast with distance from the center.","Distance from center","Two blast zones","Quadratic bonus","game.py#L332","Each point is a separate blast. Normal gives the full bonus inside half the radius. Numerical gradually reduces the bonus to zero at 175 px."],
   bank:["Wall reflection","Bank Shot lets a friendly bullet survive its first wall crossing.","Boundary","Remove on exit","Mirror overshoot","game.py#L625","The tracer follows the same shot for 30 frames before and after contact. The reading below is the velocity at the wall. A corner reverses both components."]
 };
+// Module numbers follow the course index. The project template swaps 05 and 08.
+const course="https://kyeiki.github.io/komputasi-numerik-2026/";
+const roots=course+"modul/modul-03-persamaan-nirlanjar.html";
+const interpolation=course+"modul/modul-05-interpolasi-polinom.html";
+const differences=course+"modul/modul-06-turunan-numerik.html";
+const fnc="https://fncbook.com/";
+const backwardCheck=["Direct match · Module 06, task I",
+  "The backward difference runs once per axis at 60 Hz. The panel shows the length of the velocity vector, so a negative component can still produce a positive speed.",
+  differences+"#iii-3-task-i-beda-maju-mundur-dan-titik-tengah"];
+const integrationCheck=["Topic only · Project template 05",
+  "The course index lists integration under Module 08. The detailed lesson is pending. The weights follow the composite rule in the math reference. The power curve and damage multiplier belong to the game.",
+  course+"#daftar-modul",fnc+"integration/"];
+const implicitCheck=["Extension · Module 07",
+  "The Kepler-X chapter 7 worksheet covers explicit Euler and RK4. Here backward Euler evaluates decay at the end of the step. Solving z′ = −kz gives the factor 1/(1 + kh).",
+  course+"#daftar-modul",fnc+"multistep/"];
+// C source, scope of the match, explanation, course section, optional external reference.
+const alignment={
+  bisection:["game.h#L294","Adapted · Module 03, task I",
+    "The intercept starts with a positive residual at 0 s and a negative one at 4 s. Each midpoint halves the bracket. Vesper uses its upper end after 12 steps instead of a tolerance test.",
+    roots+"#iii-3-task-i-metode-bisection"],
+  fixed:["game.h#L240","Adapted · Module 03, task IV",
+    "The next estimate uses the previous one, as in x = g(x). Lead Computer stops after four updates. It does not test convergence. The target moves at constant speed in these presets.",
+    roots+"#iii-6-task-iv-fixed-point-dan-perbandingan-konvergensi"],
+  linear:["game.h#L430","Direct match · Project template 08",
+    "Module 05, task I connects two data points with a line. Longshot uses (0 px, 15 HP) and (500 px, 22.5 HP). Beyond 500 px the game caps the bonus.",
+    interpolation+"#iii-3-task-i-interpolasi-linier-dan-kuadratik"],
+  cubic:["game.h#L191","Extension · Project template 08",
+    "Module 05 covers polynomial interpolation. This is one cubic Hermite segment with values 0 and 1 and zero slopes at both ends. It extends the lesson beyond its Lagrange and Newton exercises.",
+    interpolation+"#iii-1-teori-singkat-interpolasi-polinom","https://dccg.upc.edu/wp-content/uploads/2024/05/3.2-Hermite-interpolation.pdf#page=38"],
+  backward:["game.h#L389",...backwardCheck],
+  player:["game.h#L273",...backwardCheck],
+  euler:["numeric.h#L34","Worksheet match · Chapter 7",
+    "The Kepler-X worksheet uses the starting position and velocity for both updates. The same explicit step applies here with a spring force in place of thrust, weight and drag. The online lesson is pending.",
+    course+"#daftar-modul",fnc+"euler/"],
+  rk4:["numeric.h#L34","Worksheet match · Chapter 7",
+    "The Kepler-X worksheet uses four slopes with weights 1, 2, 2, 1. Gravity Breaker evaluates a spring force at each trial position. The online lesson is pending.",
+    course+"#daftar-modul",fnc+"rk/"],
+  recovery:["game.h#L254",...implicitCheck],
+  drag:["game.h#L413",...implicitCheck],
+  trapezoid:["numeric.h#L45",...integrationCheck],
+  simpson:["numeric.h#L45",...integrationCheck],
+  richardson:["numeric.h#L56","Adapted · Modules 06 and 08",
+    "Module 06 applies Richardson extrapolation to derivatives. The game cancels the same second-order error using two trapezoidal integrals. The project template lists integration as topic 05. Only the cooldown uses this correction.",
+    differences,fnc+"integration/"],
+  pressure:["game.h#L183","Game mechanic",
+    "Core Pressure evaluates a chosen quadratic curve directly. It does not fit a regression or estimate a derivative."],
+  bank:["game.h#L415","Game mechanic",
+    "Bank Shot mirrors the overshoot on each crossed axis. This boundary rule runs after the motion update and does not solve a new differential equation."]
+};
 const icons = [
  "M3 4h14M3 16h14M10 2v16M5 14l10-8","M16 7a7 7 0 1 0 0 7M16 2v5h-5",
- "M2 16h16M4 16V8l12-5v13M10 6v10","M2 16h16M3 15Q12 15 16 3v13M11 12v4",
+ "M3 16 17 4M3 13v3h3M14 4h3v3","M2 16c12 0 4-12 16-12M2 4h1m14 12h1",
  "M2 9h12l-4-4m4 4-4 4M3 16h6","M3 16 10 3l7 13-7-3z",
  "M2 16h5v-4h5V8h5V4","M2 16Q4 3 10 7t8-4M6 10l3 3m3-5 3 3",
  "M3 10h14M10 3v14M5 5l1 1m8 8 1 1","M3 5h14M5 10h10M7 15h6",
- "M3 16 17 4M3 13v3h3M14 4h3v3","M2 16c12 0 4-12 16-12M2 4h1m14 12h1",
+ "M2 16h16M4 16V8l12-5v13M10 6v10","M2 16h16M3 15Q12 15 16 3v13M11 12v4",
  "M2 16 9 9l4 3 5-9M12 3h6v6","M2 4Q15 4 17 16H2","M2 4l13 6-13 6M17 2v16"
 ];
 const tablist = $("#methods");
@@ -106,7 +155,17 @@ function choose(key) {
   $("#description").textContent=desc;
   $("#parameter").textContent=parameter;
   updateNote();
-  $("#source").href="https://github.com/Dyooooou/Gravity-Breaker/blob/ede4e33c4917ea64f23208e4d5028eef8ba6cee4/py/"+source;
+  const [cSource,basis,mapping,lesson,reference]=alignment[key];
+  const code="https://github.com/Dyooooou/Gravity-Breaker/blob/2a0bf997339166ec65c766a5d20f368d5420ba02/";
+  $("#source").href=code+"py/"+source;
+  $("#c-source").href=code+"c/"+cSource;
+  $("#basis").textContent=basis;
+  $("#mapping").textContent=mapping;
+  $("#lesson").hidden=!lesson;
+  $("#lesson").href=lesson||"";
+  $("#lesson").textContent=lesson===course+"#daftar-modul"?"Course index ↗":"Course lesson ↗";
+  $("#theory").hidden=!reference;
+  $("#theory").href=reference||"";
   const prior=new URLSearchParams(location.search);
   const index=prior.has("preset")&&prior.get("method")===key?Number(prior.get("preset")):null;
   const defaults={bisection:3,player:3,fixed:2,backward:1,trapezoid:3,simpson:3,richardson:3,linear:8,cubic:7,pressure:8,recovery:3};
@@ -144,6 +203,11 @@ function load(index){
     $("#preset").replaceChildren(...data.rows.map((row,i)=>new Option(row[0],i)));
     $("#preset").value=index;
     $("#seed").textContent="Seed "+data.seed;
+    $("#jump").hidden=false;
+    $("#equation-preset").textContent=data.rows[index][0];
+    for(const id of ["model","baseline","formula","worked"]){
+      $("#"+id).textContent=data.equations[id];
+    }
     $("#speed").value=["fixed","backward"].includes(current)?".25":motion()||sweep()||["recovery","bank"].includes(current)?".5":"1";
     $("#lab").hidden=false;
     $("#error").hidden=true;
@@ -153,6 +217,7 @@ function load(index){
       el.querySelector(".cap span").textContent=methods[current][3+i];
       el.querySelector("small").textContent=data.metric;
       el.querySelector("strong").textContent=fmt(p.value)+" "+data.unit;
+      $(".rules ."+el.className+" strong").textContent=data.metric+" ≈ "+String(Number(p.value.toFixed(6)))+" "+data.unit;
       el.querySelector(".metrics span").textContent=p.effect;
     });
     $("#delta").textContent=signed(data.difference)+" "+data.unit;
@@ -210,7 +275,7 @@ async function init(){
     if(!response.ok)throw Error("Cannot load "+url);
     return response[type]();
   }
-  const [py,archive,source]=await Promise.all([loadPyodide(),file("python.zip","arrayBuffer"),file("compare.py?v=2","text")]);
+  const [py,archive,source]=await Promise.all([loadPyodide(),file("python.zip","arrayBuffer"),file("compare.py?v=3","text")]);
   py.unpackArchive(archive,"zip");
   py.FS.writeFile("compare.py",source);
   replay=py.runPython("from compare import Lab\nlab = Lab()\nlab.replay");

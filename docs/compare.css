@@ -70,6 +70,21 @@ output{white-space:nowrap}
 .results h2 span{font:12px system-ui;text-transform:none;letter-spacing:0;color:#adc1d8}
 .results p{margin-top:5px}
 #note{color:var(--muted);margin:14px 0 20px;font-size:14px;max-width:96ch}
+#jump{margin-left:auto;color:var(--teal);font-size:14px;font-weight:600}
+#equations{scroll-margin-top:16px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);margin-bottom:16px}
+#equations .heading{padding:18px 20px 0;flex-wrap:wrap;gap:8px 16px}
+#equation-title{font:700 19px system-ui;color:var(--text);text-transform:none;letter-spacing:0}
+#equation-preset{color:#c1d3ec;font:14px var(--mono)}
+#model,#worked,.alignment{padding:12px 20px 16px;line-height:1.6;color:#d4e0f2}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--edge);border-block:1px solid var(--edge)}
+.rules>div{display:flex;flex-direction:column;padding:16px 20px;background:#0b1425}
+.rules p{white-space:pre-line;font:18px/1.65 "Cambria Math",Georgia,serif;margin:9px 0 12px;overflow-wrap:anywhere}
+.rules strong{font:600 15px/1.4 var(--mono);color:var(--accent);margin-top:auto;white-space:normal}
+.alignment{border-top:1px solid var(--edge);font-size:14px}
+.alignment h2{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:3px 0 8px}
+#basis{color:#c9daf0;margin:0;text-transform:none;font:600 13px system-ui}
+.references{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--teal);margin-top:10px}
+.references a:hover,#jump:hover{text-decoration:underline}
 summary{padding:14px 18px;font-weight:600}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;font:13px var(--mono);width:100%;white-space:nowrap}
@@ -100,6 +115,10 @@ footer a{color:var(--teal)}
   #panels{gap:9px}
 }
 @media(max-width:680px){
+  .rules{grid-template-columns:1fr}
+  #equations .heading,.rules>div,#model,#worked,.alignment{padding-inline:14px}
+  .rules p{font-size:17px}
+  #jump{margin-left:0}
   body{font-size:14px}
   .brand{font-size:14px}
   header .wrap{gap:9px}

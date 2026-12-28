@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#090e1b">
   <title>Method Lab · Gravity Breaker</title>
   <link rel="icon" href="ship.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="compare.css">
+  <link rel="stylesheet" href="compare.css?v=3">
   <script defer src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
-  <script defer src="compare.js?v=2"></script>
+  <script defer src="compare.js?v=3"></script>
 </head>
 <body>
   <header><div class="wrap">
@@ -22,7 +22,7 @@
       <div role="tablist" aria-label="Comparison method" aria-orientation="vertical" id="methods"></div>
     </aside>
     <section id="experiment" role="tabpanel" aria-busy="true">
-      <div class="heading"><h1 id="title">Method Lab</h1><span id="module"></span></div>
+      <div class="heading"><h1 id="title">Method Lab</h1><span id="module"></span><a id="jump" href="#equations" hidden>Equations ↓</a></div>
       <p id="description">Loading the game’s combat functions…</p>
       <div id="error" role="alert" hidden>Couldn’t start the lab. Check your connection and serve this folder over HTTP. <button id="retry">Retry</button></div>
       <div id="lab" hidden>
@@ -58,11 +58,30 @@
           <div><h2>Game effect</h2><p id="effect"></p></div>
         </div>
         <p id="note"></p>
+        <section id="equations" aria-labelledby="equation-title" tabindex="-1">
+          <div class="heading"><h2 id="equation-title">Equations</h2><span id="equation-preset"></span></div>
+          <p id="model"></p>
+          <div class="rules">
+            <div class="normal"><h3>Normal</h3><p id="baseline"></p><strong></strong></div>
+            <div class="numerical"><h3>Numerical</h3><p id="formula"></p><strong></strong></div>
+          </div>
+          <p id="worked"></p>
+          <div class="alignment">
+            <h2>Course alignment <span id="basis"></span></h2>
+            <p id="mapping"></p>
+            <div class="references">
+              <a id="lesson" target="_blank" rel="noopener">Course lesson ↗</a>
+              <a id="theory" target="_blank" rel="noopener">Math reference ↗</a>
+              <a id="source" target="_blank" rel="noopener">Python code ↗</a>
+              <a id="c-source" target="_blank" rel="noopener">C code ↗</a>
+            </div>
+          </div>
+        </section>
         <details>
           <summary id="all"></summary>
           <div class="scroll"><table><thead><tr><th>Preset</th><th>Normal</th><th>Numerical</th><th>Difference</th><th>Normal outcome</th><th>Numerical outcome</th></tr></thead><tbody></tbody></table></div>
         </details>
-        <footer><span>Simulation in Python · Pyodide</span><a id="source" target="_blank" rel="noopener">View game function ↗</a></footer>
+        <footer><span>Simulation in Python · Pyodide</span><a href="#title">Back to replay ↑</a></footer>
       </div>
     </section>
   </main>

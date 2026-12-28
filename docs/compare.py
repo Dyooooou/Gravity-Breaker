@@ -310,6 +310,112 @@ def explain(method,left,right):
     who='Vega' if method in ('recovery','cubic') else 'The Bastion'
     return f"{who} ends with {left['hp']:.3f} HP under Normal and {right['hp']:.3f} HP under Numerical."
 
+def equations(case,left,right):
+    """Show the selected preset, independent of the replay cursor."""
+    method,a,b,_,_=case
+    def xy(x,y):
+        return f'({x:.9g}, {y:.9g})'
+
+    if method=='bisection':
+        model='Vesper fires from B = (200, 368) px after 0.65 s at 460 px/s. From Vega’s position p and velocity v at lock, predict Q(t) after t seconds of flight. Clamp limits the prediction to the arena.'
+        baseline='Aim = p\nDisplacement = 0'
+        formula=('Q(t) = clamp(p + v(0.65 + t))\n'
+                 'f(t) = ‖Q(t) − B‖ − 460t\n'
+                 'm = (lo + hi)/2\n'
+                 'f(m) > 0 → lo = m, else hi = m\n'
+                 'Aim = Q(hi)')
+        worked=(f"p = {xy(left['aim_x'],left['aim_y'])} px and v = {xy(right['vx'],right['vy'])} px/s. "
+                f"After 12 halvings of [0, 4] s, the bracket is 0.000977 s wide. "
+                f"The lock moves to {xy(right['aim_x'],right['aim_y'])} px. Displacement is ‖Aim − p‖.")
+    elif method=='fixed':
+        speed=980 if b==2 else 660
+        model=(f"Target E starts 330 px to the right of pilot P and moves at v = (0, {a}) px/s. "
+               f"The muzzle is 20 px ahead of P. Bullet speed s = {speed} px/s.")
+        baseline='Aim = E\nθ = 0°'
+        formula=('A₀ = E\n'
+                 't = max(0, ‖Aᵢ − P‖ − 20) / s\n'
+                 'Aᵢ₊₁ = clamp(E + vt)\n'
+                 'θ = atan2(A₄ᵧ − Pᵧ, A₄ₓ − Pₓ)')
+        worked=(f"The first estimate is (330 − 20) / {speed} ≈ {310/speed:.6f} s. After four updates the aim is "
+                f"{xy(right['aim_x'],right['aim_y'])} px. The angle is measured in degrees, positive down.")
+    elif method in ('backward','player'):
+        subject='enemy' if method=='backward' else 'pilot'
+        model=f"Sample the {subject} position p in pixels every h = 1/60 s. Both panels use the same targeting algorithm."
+        baseline='v = (0, 0)'
+        formula='vᵢ ≈ (pᵢ − pᵢ₋₁) / h\nSpeed = √(vₓ² + vᵧ²)'
+        previous=890 if method=='backward' else 640
+        worked=(f"From ({previous}, 368) to {xy(left['aim_x'],left['aim_y'])} px in one frame, "
+                f"v ≈ {xy(right['vx'],right['vy'])} px/s. The predicted aim is {xy(right['aim_x'],right['aim_y'])} px.")
+    elif method in CHARGE:
+        t=a/60
+        model=(f"Power P(t) = 8 + 6t² W. Charge T = {t:g} s, n = {b} intervals, h = T/n = {t/b:g} s. "
+               "Each sample Pᵢ = P(ih).")
+        if method=='richardson':
+            baseline='Cooldown = 3.6 s'
+            formula='R = (4T₂ₙ − Tₙ) / 3\nCooldown = 3.6(1 − 0.35R / 32)'
+            worked=(f"Trapezoidal estimates Tₙ = {B.energy(t,b,False):.10g} J and T₂ₙ = {B.energy(t,2*b,False):.10g} J "
+                    f"give R = {B.richardson_energy(t,b):g} J. Both blasts still deal {right['damage']:g} damage.")
+        else:
+            baseline=f'E = 16T = 16 × {t:g} J'
+            simpson=method=='simpson'
+            weights=[1]+[4 if simpson and i%2 else 2 for i in range(1,b)]+[1]
+            factor=3 if simpson else 2
+            formula=(f"E ≈ (h/{factor}) Σ wᵢPᵢ,  i = 0 … n\n"
+                     f"Weights = {weights}"+(' (even n)' if simpson else ''))
+            samples=[8+6*(i*t/b)**2 for i in range(b+1)]
+            terms=' + '.join(f'{w}×{p:.10g}' if w!=1 else f'{p:.10g}' for w,p in zip(weights,samples))
+            worked=(f"E = ({t/b:g}/{factor})({terms}) ≈ {right['energy']:.6f} J. "
+                    f"The exact integral is 8T + 2T³ = {8*t+2*t**3:g} J. Blast damage = 3E.")
+    elif method in MOTION:
+        model=(f"Start at x = 50 px relative to the well, v = {a} px/s. Take {b} steps of h = 1/{b} s. "
+               "Inside the well, y = (x, v) and F(y) = (v, −16x).")
+        baseline='xᵢ₊₁ = xᵢ + hvᵢ\nvᵢ₊₁ = vᵢ'
+        if method=='euler':
+            formula='yᵢ₊₁ = yᵢ + hF(yᵢ)\nxᵢ₊₁ = xᵢ + hvᵢ\nvᵢ₊₁ = vᵢ − 16hxᵢ'
+        elif method=='rk4':
+            formula=('k₁ = F(yᵢ)\nk₂ = F(yᵢ + hk₁/2)\nk₃ = F(yᵢ + hk₂/2)\nk₄ = F(yᵢ + hk₃)\n'
+                     'yᵢ₊₁ = yᵢ + h(k₁ + 2k₂ + 2k₃ + k₄)/6')
+        else:
+            baseline='(x*, v*) = RK4(yᵢ, h)\nyᵢ₊₁ = (x*, v*)'
+            formula='(x*, v*) = RK4(yᵢ, h)\nvᵢ₊₁ = v* − 4hvᵢ₊₁\nyᵢ₊₁ = (x*, v*/(1 + 4h))'
+        x,v=B.Field([0j]).integrate(50+0j,complex(a),1/b,method!='euler')
+        if method=='drag':
+            v*=B.implicit_decay(4,1/b)
+        worked=(f"Step 1 gives x = {x.real:.6f} px and v = {v.real:.6f} px/s. "
+                f"At 1 s, x = {right['x']:.6f} px and v = {right['vx']:.6f} px/s.")
+    elif method=='recovery':
+        hp=110*a/8
+        model=f"H = health in HP, M = 110 − H, stacks s = {b}. Take 60 steps of h = 1/60 s."
+        baseline='Hᵢ₊₁ = min(110, Hᵢ + 1.1sh)'
+        formula='Mᵢ₊₁ = Mᵢ − 0.02shMᵢ₊₁\nMᵢ₊₁ = Mᵢ / (1 + 0.02sh)\nH = 110 − M'
+        worked=(f"Starting at {hp:g} HP, the missing health after 1 s is "
+                f"{110-hp:g} / (1 + 0.02 × {b}/60)⁶⁰ ≈ {110-right['hp']:.6f} HP.")
+    elif method in ('linear','cubic'):
+        model='Normal uses tier q = 0 below u = 0.25, ½ from 0.25 to below 0.75, and 1 from 0.75 onward.'
+        if method=='linear':
+            baseline='Damage = 15(1 + 0.5q)'
+            formula='u = min(1, d / 500)\nDamage = 15 + (22.5 − 15)u'
+            worked=f"Distance d = {500*a/8:g} px gives u = {a/8:g}. The target has {right['hp']:g} HP left after the hit."
+        else:
+            baseline='H after = H − 20(1 − 0.35q)'
+            formula='u = 1 − H / 110\nS(u) = 3u² − 2u³\nH after = H − 20(1 − 0.35S(u))'
+            worked=(f"Starting health H = {110*a/8:g} HP gives u = {1-a/8:g}. "
+                    f"Armor absorbs {20+right['change']:.6f} HP of the incoming 20 HP hit.")
+    elif method=='pressure':
+        model='Distance d is measured from the center of a blast with radius r = 175 px. All selected targets are within reach.'
+        baseline='d < r/2 → D = 48\nOtherwise D = 30'
+        formula='D = 30[1 + 0.6 max(0, 1 − (d/r)²)]'
+        worked=f"At d = {175*a/8:g} px, d/r = {a/8:g}. The blast leaves {right['hp']:g} of 95 HP."
+    else:
+        assert method=='bank'
+        model='For each crossed axis, let w be the wall coordinate and p the position after a 1/60 s step. Only the first crossing can bounce.'
+        baseline='Remove the shot on exit.'
+        formula='Reflected position = 2w − p\nReflected velocity = −v'
+        worked=(f"At the right wall, x = 2 × 1260 − 1264 = 1256 px. "
+                +("At the bottom wall, y = 2 × 665 − 669 = 661 px. " if a else "The vertical position stays at 663 px. ")
+                +"Normal reports the last velocity before removal.")
+    return dict(model=model,baseline=baseline,formula=formula,worked=worked)
+
 class Lab:
     def __init__(self):
         self.normal=normal_python()
@@ -350,5 +456,6 @@ class Lab:
         elif method in IMPACTS:
             last+=48
         return json.dumps(dict(seed=SEED,case=case,rows=self.table(method),panels=panels,last=last,
+                               equations=equations(case,left['result'],right['result']),
                                metric=metric,unit=unit,difference=right['value']-left['value'],
                                effect=explain(method,left['result'],right['result'])),allow_nan=False)
