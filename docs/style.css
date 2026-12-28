@@ -54,3 +54,4 @@ canvas{display:block;width:min(100vw,calc((100dvh - 52px)*16/9))!important;heigh
 #stage:fullscreen canvas{width:min(100vw,177.7778dvh)!important}
 #status{position:absolute;max-width:85%;padding:20px;color:var(--mint);text-align:center;background:var(--ink);font:16px Consolas,monospace}
 @media(max-width:600px){.bar span{font-size:11px}.bar{font-size:12px}}
+.lab-link{display:inline-block;margin-top:18px;color:var(--mint);font-size:15px;font-weight:650}.lab-link:hover{text-decoration:underline}

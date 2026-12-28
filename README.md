@@ -96,6 +96,10 @@ Offense affects weapons and rewards. Defense protects HP and shields. Mobility c
 
 ## 3. Numerical methods
 
+[Open the Method Lab](https://dyooooou.github.io/Gravity-Breaker/compare.html) to compare 15 mechanics across 100 matched presets. Pyodide runs the original Python combat functions alongside a simplified version with the same inputs and seed. The lab uses a separate game state and leaves your save untouched.
+
+In [Bullet motion](https://dyooooou.github.io/Gravity-Breaker/compare.html?method=rk4&preset=1), switch between **Flight** and **Graph** without losing your place. The arrow shows bullet velocity and the distance marker tracks the gap to Vega. Playback starts at half speed. Euler, RK4 and Drag Field all support both views.
+
 Both versions use the same models for gameplay, Lab comparisons, and tests. See [the C implementation](c/numeric.h) or [the Python implementation](py/numeric.py). Press **N** to open the Lab. The defaults are Simpson’s 1/3 rule with four intervals and RK4 with a 1/60 s time step.
 
 ![Lab showing energy, trajectory error and solver timing](lab.png)

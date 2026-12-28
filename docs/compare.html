@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090e1b">
+  <title>Method Lab · Gravity Breaker</title>
+  <link rel="icon" href="ship.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="compare.css">
+  <script defer src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
+  <script defer src="compare.js"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <a class="brand" href="./"><i></i>Gravity <em>Breaker</em></a><span class="product">Method Lab</span>
+    <span id="runtime" role="status">Loading Python…</span>
+    <a class="back" href="./">← Game menu</a>
+  </div></header>
+  <main class="wrap">
+    <aside>
+      <h2>Methods <span>15</span></h2>
+      <div role="tablist" aria-label="Comparison method" aria-orientation="vertical" id="methods"></div>
+    </aside>
+    <section id="experiment" role="tabpanel" aria-busy="true">
+      <div class="heading"><h1 id="title">Method Lab</h1><span id="module"></span></div>
+      <p id="description">Loading the game’s combat functions…</p>
+      <div id="error" role="alert" hidden>Couldn’t start the lab. Check your connection and serve this folder over HTTP. <button id="retry">Retry</button></div>
+      <div id="lab" hidden>
+        <div class="inputs">
+          <label for="preset" id="parameter"></label><select id="preset"></select>
+          <div id="views" role="group" aria-label="Bullet motion view" hidden>
+            <button id="flight" aria-pressed="true">Flight</button>
+            <button id="graph" aria-pressed="false">Graph</button>
+          </div>
+          <span class="lock"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3M10 12v3"/></svg> Identical inputs <span id="seed"></span></span>
+        </div>
+        <div id="panels">
+          <article class="normal">
+            <div class="cap"><h3>Normal</h3><span></span></div>
+            <canvas width="1000" height="560" aria-label="Normal replay"></canvas>
+            <div class="metrics"><div><small></small><strong></strong></div><span></span></div>
+          </article>
+          <article class="numerical">
+            <div class="cap"><h3>Numerical</h3><span></span></div>
+            <canvas width="1000" height="560" aria-label="Numerical replay"></canvas>
+            <div class="metrics"><div><small></small><strong></strong></div><span></span></div>
+          </article>
+        </div>
+        <div class="controls" role="group" aria-label="Shared playback">
+          <button type="button" id="play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg><span>Play</span></button>
+          <button type="button" id="reset" aria-label="Reset" title="Reset"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 .8 6"/></svg></button>
+          <input type="range" min="0" max="1000" value="0" id="timeline" aria-label="Replay position">
+          <output id="time" for="timeline"></output>
+          <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+        <div class="results" aria-live="polite">
+          <div><h2>Difference <span>Numerical − Normal</span></h2><strong id="delta"></strong></div>
+          <div><h2>Game effect</h2><p id="effect"></p></div>
+        </div>
+        <p id="note"></p>
+        <details>
+          <summary id="all"></summary>
+          <div class="scroll"><table><thead><tr><th>Preset</th><th>Normal</th><th>Numerical</th><th>Difference</th><th>Normal outcome</th><th>Numerical outcome</th></tr></thead><tbody></tbody></table></div>
+        </details>
+        <footer><span>Simulation in Python · Pyodide</span><a id="source" target="_blank" rel="noopener">View game function ↗</a></footer>
+      </div>
+    </section>
+  </main>
+  <noscript>This lab needs JavaScript to load Python.</noscript>
+</body>
+</html>
